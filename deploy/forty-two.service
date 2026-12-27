@@ -9,7 +9,7 @@ WorkingDirectory=/opt/forty-two
 Environment=NODE_ENV=production
 Environment=PORT=3001
 Environment=DB_PATH=/var/lib/forty-two/rooms.sqlite
-ExecStart=/usr/bin/node dist/index.js
+ExecStart=/usr/bin/node server/dist/index.js
 Restart=always
 RestartSec=2
 

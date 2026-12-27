@@ -42,7 +42,10 @@ for (const name of ['Bob', 'Cid', 'Dee']) {
   if (p.joined.roomCode !== code) throw new Error('wrong room');
   players.push(p);
 }
-console.log('four players seated:', players.map((p) => `${p.joined.seat}:${p.joined.name ?? ''}`).join(' '));
+console.log(
+  'four players seated:',
+  players.map((p) => `${p.joined.seat}:${p.joined.name ?? ''}`).join(' '),
+);
 
 for (const p of players) send(p, { type: 'ready', ready: true });
 await new Promise((r) => setTimeout(r, 200));
@@ -51,7 +54,9 @@ await new Promise((r) => setTimeout(r, 250));
 
 const view0 = lastState(players[0]);
 if (view0.phase !== 'bidding' || view0.handsCounts.join(',') !== '7,7,7,7') {
-  throw new Error('game did not start: ' + JSON.stringify({ phase: view0.phase, hands: view0.handsCounts }));
+  throw new Error(
+    'game did not start: ' + JSON.stringify({ phase: view0.phase, hands: view0.handsCounts }),
+  );
 }
 console.log('phase:', view0.phase, 'dealer:', view0.dealer, 'bidTurn:', view0.bidTurn);
 console.log('hand counts:', view0.handsCounts.join(','), 'yourHand:', view0.yourHand.length);
@@ -67,7 +72,14 @@ for (let i = 1; i < 4; i++) {
 }
 await new Promise((r) => setTimeout(r, 150));
 const view1 = lastState(players[0]);
-console.log('after bidding — declarer:', view1.declarer, 'contract:', JSON.stringify(view1.contract), 'phase:', view1.phase);
+console.log(
+  'after bidding — declarer:',
+  view1.declarer,
+  'contract:',
+  JSON.stringify(view1.contract),
+  'phase:',
+  view1.phase,
+);
 
 // Declarer leads with a trump call.
 const declarer = view1.declarer;
@@ -75,7 +87,14 @@ const tile = lastState(players[declarer]).yourHand[0];
 send(players[declarer], { type: 'playTile', tile: { a: tile.a, b: tile.b }, trumpCall: 6 });
 await new Promise((r) => setTimeout(r, 150));
 const view2 = lastState(players[0]);
-console.log('after lead — trumpCall:', view2.trumpCall, 'currentTrick:', view2.currentTrick.length, 'turn:', view2.turn);
+console.log(
+  'after lead — trumpCall:',
+  view2.trumpCall,
+  'currentTrick:',
+  view2.currentTrick.length,
+  'turn:',
+  view2.turn,
+);
 
 console.log('SMOKE OK');
 process.exit(0);

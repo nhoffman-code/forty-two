@@ -20,7 +20,10 @@ function connect(name) {
           resolve({ socket, joined });
         }
       }, 20);
-      setTimeout(() => { clearInterval(timer); reject(new Error(`${name}: no joined`)); }, 3000);
+      setTimeout(() => {
+        clearInterval(timer);
+        reject(new Error(`${name}: no joined`));
+      }, 3000);
     });
     socket.on('connect_error', reject);
   });

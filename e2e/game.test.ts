@@ -1,0 +1,182 @@
+/**
+ * Playwright E2E (§ QA): a full hand with bids, a Nello hand, an all-pass
+ * hand, a disconnect mid-trick, and an abandoned hand — all driven through
+ * the real UI via the __t42 test hook.
+ */
+import { test, expect, type Page, type BrowserContext } from '@playwright/test';
+import {
+  setupGame,
+  runBidding,
+  playOutHand,
+  getState,
+  waitHandNumber,
+  joinPage,
+} from './helpers.js';
+
+const NAMES = ['Ann', 'Bob', 'Cid', 'Dee'];
+
+async function fourPages(context: BrowserContext): Promise<Page[]> {
+  const pages: Page[] = [];
+  for (let i = 0; i < 4; i++) pages.push(await context.newPage());
+  return pages;
+}
+
+test('a full hand with bids plays through to the next deal', async ({ browser }) => {
+  const context = await browser.newContext();
+  const pages = await fourPages(context);
+  await setupGame(pages, NAMES);
+
+  // First bidder bids 33; everyone else passes.
+  await runBidding(pages, (seat, view) => {
+    const contract = view.contract;
+    if (contract !== null) return null; // already decided
+    // The first seat to act bids; we detect it by who has not bid yet.
+    const acted = view.bids.filter((b) => b !== null).length;
+    return acted === 0 ? { value: 33 } : null;
+  });
+
+  const hostView = await getState(pages[0]!);
+  expect(hostView?.declarer).not.toBeNull();
+  expect(hostView?.phase).toBe('playing');
+
+  await playOutHand(pages, 6);
+  // The hand completed and the next was auto-dealt.
+  await waitHandNumber(pages[0]!, 2);
+  const after = await getState(pages[0]!);
+  expect(after?.handNumber).toBe(2);
+  expect(after?.matchMarks.us + after?.matchMarks.them).toBeGreaterThanOrEqual(0);
+  await context.close();
+});
+
+test('a Nello hand runs with the doubles-mode choice', async ({ browser }) => {
+  const context = await browser.newContext();
+  const pages = await fourPages(context);
+  await setupGame(pages, NAMES);
+
+  // First bidder calls Nello at 42; everyone else passes.
+  await runBidding(pages, (_seat, view) => {
+    if (view.contract !== null) return null;
+    const acted = view.bids.filter((b) => b !== null).length;
+    return acted === 0 ? { value: 42, nello: true } : null;
+  });
+
+  // The declarer picks the doubles mode.
+  const declarerSeat = (await getState(pages[0]!))?.declarer;
+  expect(declarerSeat).not.toBeNull();
+  const declarerPage = pages[declarerSeat!];
+  await declarerPage.waitForSelector('.nello-panel');
+  await declarerPage.click('.nello-panel button:first-of-type');
+
+  // Wait for the broadcast to move every page into play before asserting.
+  await pages[0]!.waitForFunction(() => window.__t42?.state()?.phase === 'playing');
+  const view = await getState(pages[0]!);
+  expect(view?.phase).toBe('playing');
+  expect(view?.doublesMode).toBe('high');
+
+  await playOutHand(pages, 6);
+  await waitHandNumber(pages[0]!, 2);
+  const after = await getState(pages[0]!);
+  expect(after?.handNumber).toBe(2);
+  await context.close();
+});
+
+test('an all-pass hand is thrown in and the deal passes', async ({ browser }) => {
+  const context = await browser.newContext();
+  const pages = await fourPages(context);
+  await setupGame(pages, NAMES);
+
+  const dealerBefore = (await getState(pages[0]!))?.dealer;
+
+  // Everyone passes.
+  await runBidding(pages, () => null);
+
+  // Thrown in: the next hand is dealt and the deal moved clockwise.
+  await waitHandNumber(pages[0]!, 2);
+  const after = await getState(pages[0]!);
+  expect(after?.handNumber).toBe(2);
+  expect(after?.dealer).toBe(((dealerBefore ?? 0) + 1) % 4);
+  // No marks were scored.
+  expect(after?.matchMarks).toEqual({ us: 0, them: 0 });
+  await context.close();
+});
+
+test('a disconnect mid-trick pauses and resumes the hand', async ({ browser }) => {
+  const context = await browser.newContext();
+  const pages = await fourPages(context);
+  const code = await setupGame(pages, NAMES);
+
+  await runBidding(pages, (_seat, view) => {
+    if (view.contract !== null) return null;
+    const acted = view.bids.filter((b) => b !== null).length;
+    return acted === 0 ? { value: 32 } : null;
+  });
+
+  // Lead one tile so a trick is in progress, then disconnect seat 2.
+  await pages[0]!.waitForFunction(() => window.__t42?.state()?.phase === 'playing');
+  const turnSeat = (await getState(pages[0]!))?.turn;
+  await pages[turnSeat!]!.evaluate(() => {
+    const v = window.__t42!.state()!;
+    const tile = v.legalTiles[0]!;
+    window.__t42!.send({
+      type: 'playTile',
+      tile: { a: tile.a, b: tile.b },
+      ...(v.mustCallTrump ? { trumpCall: 6 } : {}),
+    });
+  });
+  await pages[0]!.waitForFunction(() => (window.__t42?.state()?.currentTrick.length ?? 0) >= 1);
+
+  const handNumber = (await getState(pages[0]!))?.handNumber;
+  // Seat 2 disconnects (close the page); the seat is held. Read its token
+  // from the page's own session (localStorage is shared across the context,
+  // so the last join would otherwise overwrite it).
+  const token = await pages[2]!.evaluate(() => window.__t42?.token() ?? null);
+  await pages[2]!.close();
+  await pages[0]!.waitForFunction(() => (window.__t42?.state()?.connected[2] ?? true) === false);
+
+  // A new page resumes seat 2 with its token.
+  const resumed = await context.newPage();
+  await joinPage(resumed, 'Cid', code, token ?? undefined);
+  await pages[0]!.waitForFunction(() => (window.__t42?.state()?.connected[2] ?? false) === true);
+
+  // The hand is intact and play continues.
+  const after = await getState(pages[0]!);
+  expect(after?.handNumber).toBe(handNumber);
+  expect(after?.currentTrick.length).toBeGreaterThanOrEqual(1);
+  await context.close();
+});
+
+test('the host can abandon a hand after a disconnect', async ({ browser }) => {
+  const context = await browser.newContext();
+  const pages = await fourPages(context);
+  await setupGame(pages, NAMES);
+
+  await runBidding(pages, (_seat, view) => {
+    if (view.contract !== null) return null;
+    const acted = view.bids.filter((b) => b !== null).length;
+    return acted === 0 ? { value: 34 } : null;
+  });
+
+  await pages[0]!.waitForFunction(() => window.__t42?.state()?.phase === 'playing');
+  const turnSeat = (await getState(pages[0]!))?.turn;
+  await pages[turnSeat!]!.evaluate(() => {
+    const v = window.__t42!.state()!;
+    const tile = v.legalTiles[0]!;
+    window.__t42!.send({
+      type: 'playTile',
+      tile: { a: tile.a, b: tile.b },
+      ...(v.mustCallTrump ? { trumpCall: 6 } : {}),
+    });
+  });
+
+  // Seat 3 disconnects; the host sees the abandon prompt.
+  await pages[3]!.close();
+  await pages[0]!.waitForSelector('.banner-warn');
+  const handNumber = (await getState(pages[0]!))?.handNumber;
+
+  await pages[0]!.click('.banner-warn button');
+  // The deal passed and nothing was scored.
+  await waitHandNumber(pages[0]!, (handNumber ?? 1) + 1);
+  const after = await getState(pages[0]!);
+  expect(after?.matchMarks).toEqual({ us: 0, them: 0 });
+  await context.close();
+});

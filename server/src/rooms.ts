@@ -10,13 +10,11 @@ import { randomUUID } from 'node:crypto';
 import type {
   CompletedTrick,
   GameState,
-  HandResult,
   MatchState,
   MatchSettings,
   PlayerView,
   Seat,
   Suit,
-  Team,
 } from '@forty-two/core';
 import {
   applyBid,
@@ -149,11 +147,17 @@ export class RoomManager {
   }
 
   /** Join a new room or an existing one; resume a seat when the token matches. */
-  join(name: string, roomCode: string | undefined, token: string | undefined, socketId: string): JoinResult {
+  join(
+    name: string,
+    roomCode: string | undefined,
+    token: string | undefined,
+    socketId: string,
+  ): JoinResult {
     let room: Room;
     let seat: Seat;
     let playerToken: string;
     let resumed = false;
+    let resumedReady = false;
 
     if (roomCode !== undefined) {
       const found = this.rooms.get(roomCode);
@@ -165,6 +169,7 @@ export class RoomManager {
           seat = existing.seat;
           playerToken = existing.token;
           resumed = true;
+          resumedReady = existing.ready;
         } else {
           const free = this.emptySeat(room);
           if (free === null) throw new IllegalMoveError('room is full');
@@ -180,7 +185,9 @@ export class RoomManager {
     } else {
       room = this.newRoom(name);
       seat = 0;
-      playerToken = room.players[0]!.token;
+      const host = room.players[0];
+      if (host == null) throw new IllegalMoveError('new room has no host');
+      playerToken = host.token;
     }
 
     const player: RoomPlayer = {
@@ -188,13 +195,16 @@ export class RoomManager {
       name,
       token: playerToken,
       connected: true,
-      ready: resumed ? (room.players[seat]!.ready) : false,
+      ready: resumed ? resumedReady : false,
       socketId,
     };
     room.players[seat] = player;
     this.sockets.set(socketId, { roomCode: room.code, seat });
     this.touch(room);
     this.persist(room);
+    // Broadcast so the other players see the seat fill (lobby) or the seat
+    // come back online (resume after a disconnect).
+    this.broadcast(room);
     return { room, seat, token: playerToken, resumed };
   }
 
@@ -235,7 +245,10 @@ export class RoomManager {
   broadcast(room: Room): void {
     for (const player of room.players) {
       if (player !== null && player.connected && player.socketId !== null) {
-        this.sender.sendToSocket(player.socketId, { type: 'state', view: this.viewForSeat(room, player.seat) });
+        this.sender.sendToSocket(player.socketId, {
+          type: 'state',
+          view: this.viewForSeat(room, player.seat),
+        });
       }
     }
   }
@@ -249,7 +262,11 @@ export class RoomManager {
   }
 
   private error(socketId: string, message: string, code?: string): void {
-    this.sender.sendToSocket(socketId, { type: 'error', message, ...(code !== undefined ? { code } : {}) });
+    this.sender.sendToSocket(socketId, {
+      type: 'error',
+      message,
+      ...(code !== undefined ? { code } : {}),
+    });
   }
 
   locate(socketId: string): { room: Room; seat: Seat } | null {
@@ -262,49 +279,49 @@ export class RoomManager {
 
   /** Dispatch a validated client message. */
   handle(socketId: string, msg: ClientMessage): void {
+    if (msg.type === 'join' || msg.type === 'reconnect') {
+      // Handled by the socket layer (needs the join result).
+      return;
+    }
     const loc = this.locate(socketId);
-    if (loc === null && msg.type !== 'join' && msg.type !== 'reconnect') {
+    if (loc === null) {
       this.error(socketId, 'not in a room');
       return;
     }
     try {
       switch (msg.type) {
-        case 'join':
-        case 'reconnect':
-          // Handled by the socket layer (needs the join result).
-          return;
         case 'ready':
-          this.onReady(loc!, socketId, msg.ready);
+          this.onReady(loc, socketId, msg.ready);
           break;
         case 'setSettings':
-          this.onSetSettings(loc!, socketId, msg.allPassMode);
+          this.onSetSettings(loc, socketId, msg.allPassMode);
           break;
         case 'start':
-          this.onStart(loc!, socketId);
+          this.onStart(loc, socketId);
           break;
         case 'kick':
-          this.onKick(loc!, socketId, msg.seat);
+          this.onKick(loc, socketId, msg.seat);
           break;
         case 'swapSeat':
-          this.onSwapSeat(loc!, socketId, msg.seat);
+          this.onSwapSeat(loc, socketId, msg.seat);
           break;
         case 'bid':
-          this.onBid(loc!, socketId, msg.value, msg.nello ?? false);
+          this.onBid(loc, socketId, msg.value, msg.nello ?? false);
           break;
         case 'pass':
-          this.onPass(loc!, socketId);
+          this.onPass(loc, socketId);
           break;
         case 'callTrump':
-          this.onCallTrump(loc!, socketId, msg.suit);
+          this.onCallTrump(loc, socketId, msg.suit);
           break;
         case 'playTile':
-          this.onPlayTile(loc!, socketId, msg.tile, msg.trumpCall);
+          this.onPlayTile(loc, socketId, msg.tile, msg.trumpCall);
           break;
         case 'nelloDoublesChoice':
-          this.onNelloDoubles(loc!, socketId, msg.mode);
+          this.onNelloDoubles(loc, socketId, msg.mode);
           break;
         case 'abandonHand':
-          this.onAbandonHand(loc!, socketId);
+          this.onAbandonHand(loc, socketId);
           break;
       }
     } catch (err) {
@@ -330,7 +347,11 @@ export class RoomManager {
     this.broadcast(room);
   }
 
-  private onSetSettings(loc: { room: Room; seat: Seat }, socketId: string, allPassMode: 'thrown-in' | 'left-on'): void {
+  private onSetSettings(
+    loc: { room: Room; seat: Seat },
+    socketId: string,
+    allPassMode: 'thrown-in' | 'left-on',
+  ): void {
     this.requireHost(loc, socketId);
     if (loc.seat !== loc.room.hostSeat) return;
     if (loc.room.phase !== 'lobby') {
@@ -431,7 +452,12 @@ export class RoomManager {
     this.broadcast(room);
   }
 
-  private onBid(loc: { room: Room; seat: Seat }, socketId: string, value: number, nello: boolean): void {
+  private onBid(
+    loc: { room: Room; seat: Seat },
+    socketId: string,
+    value: number,
+    nello: boolean,
+  ): void {
     const { room } = loc;
     const hand = room.hand;
     if (hand === null || hand.phase !== 'bidding') {
@@ -471,7 +497,13 @@ export class RoomManager {
       return;
     }
     const contract = hand.contract;
-    if (contract === null || contract.nello || hand.trumpCall !== null || hand.currentTrick.length > 0 || loc.seat !== contract.declarer) {
+    if (
+      contract === null ||
+      contract.nello ||
+      hand.trumpCall !== null ||
+      hand.currentTrick.length > 0 ||
+      loc.seat !== contract.declarer
+    ) {
       this.error(socketId, 'you can only call trumps on your first lead');
       return;
     }
@@ -500,7 +532,11 @@ export class RoomManager {
     this.afterHandAction(room, socketId, before, beforeTricks);
   }
 
-  private onNelloDoubles(loc: { room: Room; seat: Seat }, socketId: string, mode: 'high' | 'own'): void {
+  private onNelloDoubles(
+    loc: { room: Room; seat: Seat },
+    socketId: string,
+    mode: 'high' | 'own',
+  ): void {
     const { room } = loc;
     const hand = room.hand;
     if (hand === null || hand.phase !== 'nello-doubles') {
@@ -538,7 +574,12 @@ export class RoomManager {
    * Shared post-action handling: emit trick/hand/match events, auto-deal the
    * next hand, then persist and broadcast.
    */
-  private afterHandAction(room: Room, socketId: string, beforePhase: GameState['phase'], beforeTricks = -1): void {
+  private afterHandAction(
+    room: Room,
+    socketId: string,
+    beforePhase: GameState['phase'],
+    beforeTricks = -1,
+  ): void {
     const hand = room.hand;
     if (hand === null) return;
     const events: ServerMessage[] = [];

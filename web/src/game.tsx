@@ -13,15 +13,7 @@ import {
   type ReactNode,
 } from 'react';
 import { io, type Socket } from 'socket.io-client';
-import type {
-  CompletedTrick,
-  DoublesMode,
-  HandResult,
-  PlayerView,
-  Seat,
-  Suit,
-  Team,
-} from '@forty-two/core';
+import type { CompletedTrick, HandResult, PlayerView, Seat, Team } from '@forty-two/core';
 import type { ClientMessage, ServerMessage } from '@forty-two/core';
 
 const STORAGE_KEY = 'forty-two.session';
@@ -47,6 +39,22 @@ function saveSession(session: StoredSession | null): void {
 }
 
 export type Status = 'idle' | 'connecting' | 'connected' | 'disconnected';
+
+/** Test hook exposed on `window` so E2E can read state and drive actions. */
+export interface TestHook {
+  state: () => PlayerView | null;
+  joined: () => { seat: Seat; roomCode: string } | null;
+  send: (msg: ClientMessage) => void;
+  error: () => string | null;
+  /** This page's session token (the in-memory session, not shared storage). */
+  token: () => string | null;
+}
+
+declare global {
+  interface Window {
+    __t42?: TestHook;
+  }
+}
 
 export interface GameContextValue {
   view: PlayerView | null;
@@ -88,13 +96,16 @@ export function GameProvider({ children }: { children: ReactNode }): JSX.Element
     socketRef.current?.emit('message', msg);
   }, []);
 
-  const join = useCallback((name: string, roomCode?: string) => {
-    setError(null);
-    setTrick(null);
-    setHandResult(null);
-    setMatchResult(null);
-    send({ type: 'join', name, ...(roomCode ? { roomCode } : {}) });
-  }, [send]);
+  const join = useCallback(
+    (name: string, roomCode?: string) => {
+      setError(null);
+      setTrick(null);
+      setHandResult(null);
+      setMatchResult(null);
+      send({ type: 'join', name, ...(roomCode ? { roomCode } : {}) });
+    },
+    [send],
+  );
 
   const leave = useCallback(() => {
     saveSession(null);
@@ -170,8 +181,34 @@ export function GameProvider({ children }: { children: ReactNode }): JSX.Element
     }
   }, [view]);
 
+  // Expose the test hook for E2E.
+  useEffect(() => {
+    window.__t42 = {
+      state: () => view,
+      joined: () => joined,
+      send: (msg) => send(msg),
+      error: () => error,
+      token: () => sessionRef.current?.token ?? null,
+    };
+    return () => {
+      delete window.__t42;
+    };
+  }, [view, joined, send, error]);
+
   const value = useMemo<GameContextValue>(
-    () => ({ view, joined, status, error, trick, handResult, matchResult, join, leave, send, clearError }),
+    () => ({
+      view,
+      joined,
+      status,
+      error,
+      trick,
+      handResult,
+      matchResult,
+      join,
+      leave,
+      send,
+      clearError,
+    }),
     [view, joined, status, error, trick, handResult, matchResult, join, leave, send, clearError],
   );
 

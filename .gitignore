@@ -8,6 +8,11 @@ coverage/
 data/
 *.sqlite
 *.sqlite3
+*.sqlite-shm
+*.sqlite-wal
+
+# E2E runtime artifacts
+e2e/.tmp/
 
 # Playwright
 test-results/
