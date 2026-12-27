@@ -106,6 +106,18 @@ describe('lobby', () => {
     expect(f.room.hand?.phase).toBe('bidding');
   });
 
+  it('the host is implicitly ready — the other three must ready up', () => {
+    const f = fourPlayers();
+    // Only the non-host players ready up; the host never sends ready.
+    f.manager.handle('s1', { type: 'ready', ready: true });
+    f.manager.handle('s2', { type: 'ready', ready: true });
+    f.manager.handle('s0', { type: 'start' });
+    expect(f.room.phase).toBe('lobby'); // s3 not ready yet
+    f.manager.handle('s3', { type: 'ready', ready: true });
+    f.manager.handle('s0', { type: 'start' });
+    expect(f.room.phase).toBe('playing');
+  });
+
   it('only the host can start, kick, swap, or toggle settings', () => {
     const f = fourPlayers();
     f.manager.handle('s1', { type: 'start' });

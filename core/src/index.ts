@@ -3,6 +3,7 @@
  * Source of truth: GAME_RULES.md at the repo root.
  */
 export * from './types.js';
+export * from './protocol.js';
 export * from './deck.js';
 export * from './suits.js';
 export * from './counts.js';

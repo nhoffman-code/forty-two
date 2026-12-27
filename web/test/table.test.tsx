@@ -1,0 +1,194 @@
+/**
+ * Table UI render tests (§ table UI, § flow UIs): the dominoes, trick area,
+ * hand, won-trick pile, and the bidding / trump / Nello panels render the
+ * expected markup from a view.
+ */
+import { describe, expect, it } from 'vitest';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { Domino } from '../src/components/Domino.js';
+import { ScoreBoard } from '../src/components/ScoreBoard.js';
+import { TrickArea } from '../src/components/TrickArea.js';
+import { Hand } from '../src/components/Hand.js';
+import { TrickPile } from '../src/components/TrickPile.js';
+import { BidPanel } from '../src/components/BidPanel.js';
+import { TrumpPicker } from '../src/components/TrumpPicker.js';
+import { NelloPanel } from '../src/components/NelloPanel.js';
+import { mockView } from './mockView.js';
+
+describe('Domino', () => {
+  it('renders both halves with the right pip counts', () => {
+    const html = renderToStaticMarkup(<Domino tile={{ a: 6, b: 3 }} />);
+    // 6 pips on the high half, 3 on the low half.
+    const on = (html.match(/pip on/g) ?? []).length;
+    expect(on).toBe(9); // 6 + 3
+    expect(html).toContain('domino');
+  });
+
+  it('marks doubles with the double frame', () => {
+    const html = renderToStaticMarkup(<Domino tile={{ a: 5, b: 5 }} />);
+    expect(html).toContain('domino-double');
+    expect((html.match(/pip on/g) ?? []).length).toBe(10); // 5 + 5
+  });
+
+  it('renders a face-down tile with no pips', () => {
+    const html = renderToStaticMarkup(<Domino tile={{ a: 6, b: 6 }} faceDown />);
+    expect(html).toContain('domino-facedown');
+    expect(html).not.toContain('pip on');
+  });
+
+  it('raises and enables legal tiles only', () => {
+    const legal = renderToStaticMarkup(<Domino tile={{ a: 1, b: 0 }} legal onClick={() => {}} />);
+    const illegal = renderToStaticMarkup(<Domino tile={{ a: 1, b: 0 }} />);
+    expect(legal).toContain('domino-legal');
+    expect(legal).toContain('domino-clickable');
+    expect(illegal).not.toContain('domino-legal');
+  });
+});
+
+describe('ScoreBoard', () => {
+  it('shows marks tallied to spell ALL and the current contract', () => {
+    const html = renderToStaticMarkup(<ScoreBoard view={mockView()} />);
+    expect(html).toContain('ALL'); // us has 3 marks
+    expect(html).toContain('Bid 35');
+    expect(html).toContain('Ann &amp; Cid'); // us partnership
+    expect(html).toContain('Bob &amp; Dee'); // them partnership
+    expect(html).toContain('Trump: 6');
+  });
+
+  it('shows the Nello contract when bid', () => {
+    const view = mockView({
+      contract: { bid: 42, nello: true, marks: 1, declarer: 0 },
+      trumpCall: null,
+    });
+    const html = renderToStaticMarkup(<ScoreBoard view={view} />);
+    expect(html).toContain('Nello');
+  });
+});
+
+describe('TrickArea', () => {
+  it('positions played tiles by seat relative to the viewer', () => {
+    const html = renderToStaticMarkup(<TrickArea view={mockView()} />);
+    expect(html).toContain('trick-top');
+    expect(html).toContain('trick-left');
+    expect(html).toContain('trick-right');
+    expect(html).toContain('trick-bottom');
+    // Two tiles played (seats 1 and 2); the rest are empty slots.
+    expect((html.match(/domino-played/g) ?? []).length).toBe(2);
+  });
+});
+
+describe('Hand', () => {
+  it('renders only the viewer\'s tiles and marks the legal ones', () => {
+    const view = mockView({
+      turn: 0,
+      legalTiles: [
+        { a: 6, b: 6 },
+        { a: 6, b: 5 },
+      ],
+    });
+    const html = renderToStaticMarkup(<Hand view={view} onPlay={() => {}} />);
+    // 7 tiles in hand.
+    expect((html.match(/<button/g) ?? []).length).toBe(7);
+    // Two legal tiles raised.
+    expect((html.match(/domino-legal/g) ?? []).length).toBe(2);
+  });
+
+  it('marks nothing legal when it is not the viewer\'s turn', () => {
+    const view = mockView({ turn: 2 });
+    const html = renderToStaticMarkup(<Hand view={view} onPlay={() => {}} />);
+    expect((html.match(/domino-legal/g) ?? []).length).toBe(0);
+  });
+});
+
+describe('TrickPile', () => {
+  it('shows won tricks in play order', () => {
+    const view = mockView({
+      completedTricks: [
+        {
+          plays: [
+            { seat: 0, tile: { a: 6, b: 6 } },
+            { seat: 1, tile: { a: 5, b: 5 } },
+            { seat: 2, tile: { a: 4, b: 4 } },
+            { seat: 3, tile: { a: 3, b: 3 } },
+          ],
+          leader: 0,
+          winner: 0,
+          points: { us: 13, them: 0 },
+        },
+      ],
+    });
+    const html = renderToStaticMarkup(<TrickPile view={view} />);
+    expect(html).toContain('trick-mini');
+    expect((html.match(/domino domino-/g) ?? []).length).toBe(4);
+  });
+
+  it('stacks mark bids into a single stack showing only the last trick', () => {
+    const trick = {
+      plays: [
+        { seat: 0, tile: { a: 6, b: 6 } },
+        { seat: 1, tile: { a: 5, b: 5 } },
+        { seat: 2, tile: { a: 4, b: 4 } },
+        { seat: 3, tile: { a: 3, b: 3 } },
+      ],
+      leader: 0,
+      winner: 0,
+      points: { us: 13, them: 0 },
+    };
+    const view = mockView({ stackedTricks: true, completedTricks: [trick, trick, trick] });
+    const html = renderToStaticMarkup(<TrickPile view={view} />);
+    expect(html).toContain('trick-pile-stacked');
+    expect(html).toContain('×3');
+    // Only one trick's worth of dominoes is shown.
+    expect((html.match(/domino domino-/g) ?? []).length).toBe(4);
+  });
+});
+
+describe('BidPanel', () => {
+  it('shows the ladder, Nello, and pass only to the bidder', () => {
+    const view = mockView({
+      phase: 'bidding',
+      bidTurn: 0,
+      legalBids: [30, 31, 32],
+      legalNelloBids: [42],
+      minBid: 30,
+    });
+    const html = renderToStaticMarkup(<BidPanel view={view} onBid={() => {}} onPass={() => {}} />);
+    expect(html).toContain('minimum 30');
+    expect(html).toContain('>31<');
+    expect(html).toContain('Nello');
+    expect(html).toContain('Pass');
+    // Not the bidder's turn → no panel.
+    const other = mockView({ phase: 'bidding', bidTurn: 1, legalBids: [30] });
+    expect(renderToStaticMarkup(<BidPanel view={other} onBid={() => {}} onPass={() => {}} />)).toBe('');
+  });
+
+  it('hides Pass when the dealer must bid (left on)', () => {
+    const view = mockView({ phase: 'bidding', bidTurn: 0, legalBids: [30], mustBid: true });
+    const html = renderToStaticMarkup(<BidPanel view={view} onBid={() => {}} onPass={() => {}} />);
+    expect(html).toContain('must bid');
+    expect(html).not.toContain('Pass');
+  });
+});
+
+describe('TrumpPicker', () => {
+  it('offers the eight calls only when the declarer must call', () => {
+    const view = mockView({ mustCallTrump: true, phase: 'playing', turn: 1, declarer: 1 });
+    const html = renderToStaticMarkup(<TrumpPicker view={view} onCall={() => {}} />);
+    expect(html).toContain('Call trumps');
+    expect((html.match(/trump-btn/g) ?? []).length).toBe(8); // 7 pips + doubles
+    // Not required → no picker.
+    const no = mockView({ mustCallTrump: false });
+    expect(renderToStaticMarkup(<TrumpPicker view={no} onCall={() => {}} />)).toBe('');
+  });
+});
+
+describe('NelloPanel', () => {
+  it('offers the two doubles modes only to the Nello declarer', () => {
+    const view = mockView({ phase: 'nello-doubles', declarer: 0, seat: 0 });
+    const html = renderToStaticMarkup(<NelloPanel view={view} onChoose={() => {}} />);
+    expect(html).toContain('High in their own suit');
+    expect(html).toContain('A suit of their own');
+    const other = mockView({ phase: 'nello-doubles', declarer: 1, seat: 0 });
+    expect(renderToStaticMarkup(<NelloPanel view={other} onChoose={() => {}} />)).toBe('');
+  });
+});

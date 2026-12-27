@@ -353,7 +353,10 @@ export class RoomManager {
     }
     if (room.phase === 'lobby') {
       const filled = room.players.every((p) => p !== null);
-      const ready = room.players.every((p) => p !== null && p.ready && p.connected);
+      // The host is implicitly ready — they start the game.
+      const ready = room.players.every(
+        (p, seat) => p !== null && p.connected && (seat === room.hostSeat || p.ready),
+      );
       if (!filled) {
         this.error(socketId, 'all four seats must be filled');
         return;

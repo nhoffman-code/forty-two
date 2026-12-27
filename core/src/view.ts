@@ -23,6 +23,8 @@ export type PublicBid = { value: number; nello: boolean } | 'pass';
 
 export interface PlayerView {
   seat: Seat;
+  /** True when a hand is being played (false in the lobby / between matches). */
+  inHand: boolean;
   /** Lobby information, public to the room. */
   names: readonly string[];
   connected: readonly boolean[];
@@ -93,6 +95,7 @@ export function projectView(
 ): PlayerView {
   const base: PlayerView = {
     seat,
+    inHand: state !== null,
     names: meta.names,
     connected: meta.connected,
     ready: meta.ready,

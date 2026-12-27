@@ -1,0 +1,84 @@
+/**
+ * A domino rendered with CSS pips (§ table UI). Each half is a 3×3 grid;
+ * the pip pattern follows standard domino faces. Doubles get a distinct
+ * frame so they read at a glance.
+ */
+import type { Tile } from '@forty-two/core';
+
+const PIPS: readonly number[][] = [
+  [], // 0
+  [4], // 1
+  [0, 8], // 2
+  [0, 4, 8], // 3
+  [0, 2, 6, 8], // 4
+  [0, 2, 4, 6, 8], // 5
+  [0, 2, 3, 5, 6, 8], // 6
+];
+
+function Half({ value }: { value: number }) {
+  const cells = Array.from({ length: 9 }, (_, i) => i);
+  return (
+    <span className="domino-half">
+      {cells.map((i) => (
+        <span key={i} className={(PIPS[value] ?? []).includes(i) ? 'pip on' : 'pip'} />
+      ))}
+    </span>
+  );
+}
+
+export interface DominoProps {
+  tile: Tile;
+  size?: 'sm' | 'md' | 'lg';
+  /** 'h' = halves side by side (horizontal), 'v' = stacked (vertical). */
+  orientation?: 'h' | 'v';
+  faceDown?: boolean;
+  legal?: boolean;
+  played?: boolean;
+  onClick?: () => void;
+  title?: string;
+}
+
+export function Domino({
+  tile,
+  size = 'md',
+  orientation = 'h',
+  faceDown = false,
+  legal = false,
+  played = false,
+  onClick,
+  title,
+}: DominoProps) {
+  const double = tile.a === tile.b;
+  const cls = [
+    'domino',
+    `domino-${size}`,
+    orientation === 'v' ? 'domino-v' : 'domino-h',
+    double ? 'domino-double' : '',
+    faceDown ? 'domino-facedown' : '',
+    legal ? 'domino-legal' : '',
+    played ? 'domino-played' : '',
+    onClick ? 'domino-clickable' : '',
+  ]
+    .filter(Boolean)
+    .join(' ');
+  return (
+    <button
+      type="button"
+      className={cls}
+      onClick={onClick}
+      disabled={!onClick}
+      title={title ?? (faceDown ? 'face down' : `${tile.a}-${tile.b}`)}
+      aria-label={faceDown ? 'face-down tile' : `domino ${tile.a}-${tile.b}`}
+    >
+      {faceDown ? (
+        <span className="domino-back" />
+      ) : (
+        <>
+          <Half value={tile.a} />
+          <span className="domino-divider" />
+          <Half value={tile.b} />
+        </>
+      )}
+    </button>
+  );
+}
