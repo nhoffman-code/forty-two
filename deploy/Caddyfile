@@ -1,0 +1,14 @@
+# Caddyfile for fortytwo.example.com — replace the domain at deploy time.
+# Caddy handles auto-TLS and proxies WebSockets (socket.io) out of the box.
+
+fortytwo.example.com {
+	encode gzip
+
+	handle /socket.io/* {
+		reverse_proxy localhost:3001
+	}
+
+	handle {
+		reverse_proxy localhost:3001
+	}
+}

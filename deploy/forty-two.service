@@ -1,0 +1,22 @@
+[Unit]
+Description=Texas 42 game server
+After=network.target
+
+[Service]
+Type=simple
+User=fortytwo
+WorkingDirectory=/opt/forty-two
+Environment=NODE_ENV=production
+Environment=PORT=3001
+Environment=DB_PATH=/var/lib/forty-two/rooms.sqlite
+ExecStart=/usr/bin/node dist/index.js
+Restart=always
+RestartSec=2
+
+# Hardening
+NoNewPrivileges=true
+ProtectSystem=strict
+ReadWritePaths=/var/lib/forty-two
+
+[Install]
+WantedBy=multi-user.target

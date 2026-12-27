@@ -137,3 +137,24 @@ The only special contract is **Nello**.
 | walk / walker | the highest remaining tile of a suit, certain to win if led |
 | mark | the unit of tally scoring |
 | left on | the variant where the dealer must bid if all pass |
+
+## Decisions
+
+- **§5/§8/§12 — mark bids (84+) are made by taking all seven tricks.** §8's
+  literal "made if the side total ≥ bid" can never hold for 84+ because a
+  hand only contains 42 points; §12 resolves it by calling mark bids
+  "contracts to take all the tricks". So: number bids (30–42) are made by
+  reaching the bid in points (tricks + counts); mark bids (84/126/168/210)
+  are made by the declarer's side winning all seven tricks. Nello (§10) is
+  scored by its own rule (zero tricks = made).
+- **§4 — "highest tile" for the opening draw** is ordered by the high end
+  first, then the low end (6-6 highest). Every tile is unique, so the draw
+  always has a winner.
+- **§5 — Nello may be bid at any mark level** (42, 84, 126, 168, 210), per
+  "one mark (42) or higher"; the marks at stake are the bid's mark count.
+- **§5 — left-on second turn:** after all four pass in left-on mode, the
+  dealer gets exactly one forced turn and must bid (≥ 30); the other three
+  do not bid again. The dealer's bid stands as the contract.
+- **§10 — Nello play order:** the face-down partner is skipped; the three
+  active players play three-tile tricks, seven tricks total (21 tiles
+  played, the partner's seven stay face down).
