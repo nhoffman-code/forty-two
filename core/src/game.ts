@@ -26,7 +26,8 @@ import {
   partnerOf,
   teamOf,
 } from './types.js';
-import { dealHand, nextDealer, type Rng } from './deal.js';
+import { dealHand, nextDealer } from './deal.js';
+import type { Rng } from './deck.js';
 import {
   MAX_NUMBER_BID,
   MIN_BID,
@@ -117,12 +118,12 @@ function nextActive(seat: Seat, state: GameState): Seat {
   return next;
 }
 
-function highestBid(bids: readonly (Bid | null)[]): { seat: Seat; bid: Bid } | null {
-  let best: { seat: Seat; bid: Bid } | null = null;
+function highestBid(bids: readonly (Bid | null)[]): { seat: Seat; bid: Extract<Bid, { kind: 'bid' }> } | null {
+  let best: { seat: Seat; bid: Extract<Bid, { kind: 'bid' }> } | null = null;
   for (let seat = 0; seat < 4; seat++) {
     const bid = bids[seat];
-    if (bid !== null && bid.kind === 'bid') {
-      if (best === null || bid.value > (best.bid as Extract<Bid, { kind: 'bid' }>).value) {
+    if (bid !== null && bid !== undefined && bid.kind === 'bid') {
+      if (best === null || bid.value > best.bid.value) {
         best = { seat: seat as Seat, bid };
       }
     }
@@ -132,7 +133,7 @@ function highestBid(bids: readonly (Bid | null)[]): { seat: Seat; bid: Bid } | n
 
 function previousBidValue(bids: readonly (Bid | null)[]): number | null {
   const best = highestBid(bids);
-  return best === null ? null : (best.bid as Extract<Bid, { kind: 'bid' }>).value;
+  return best === null ? null : best.bid.value;
 }
 
 /** End of the bidding round: declarer, Nello choice, or thrown in / left on. */
@@ -151,7 +152,7 @@ function finalizeBidding(state: GameState): void {
     state.thrownIn = true;
     return;
   }
-  const bid = best.bid as Extract<Bid, { kind: 'bid' }>;
+  const bid = best.bid;
   const contract: Contract = {
     bid: bid.value,
     nello: bid.nello,
@@ -241,7 +242,9 @@ export function applyNelloDoublesChoice(
   if (seat !== state.declarer) {
     throw new IllegalMoveError('only the declarer chooses the doubles mode');
   }
-  state.contract = { ...state.contract, doublesMode: mode };
+  const contract = state.contract;
+  if (contract === null) throw new IllegalMoveError('no contract pending');
+  state.contract = { ...contract, doublesMode: mode };
   beginPlay(state);
 }
 

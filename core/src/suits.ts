@@ -6,7 +6,7 @@
  * - `trump`: a pip suit, 'doubles', or null (Nello has no trumps).
  * - `doublesOwn`: Nello only — doubles are a suit of their own (§10).
  */
-import type { Seat, Suit, Tile, TrickPlay } from './types.js';
+import type { PipSuit, Seat, Suit, Tile, TrickPlay } from './types.js';
 import { isDouble, maxEnd, shows } from './deck.js';
 
 export interface SuitContext {
@@ -17,7 +17,7 @@ export interface SuitContext {
 /** Is this tile a trump for the hand? (§2, §6, §7) */
 export function isTrump(tile: Tile, ctx: SuitContext): boolean {
   if (ctx.trump === 'doubles') return isDouble(tile);
-  if (ctx.trump !== null && ctx.trump !== 'doubles') return shows(tile, ctx.trump);
+  if (ctx.trump !== null) return shows(tile, ctx.trump);
   return false; // Nello: no trumps.
 }
 
@@ -49,12 +49,12 @@ export function belongsTo(tile: Tile, suit: Suit, ctx: SuitContext): boolean {
  * - otherwise: the higher number on the tile.
  */
 export function ledSuit(tile: Tile, ctx: SuitContext): Suit {
-  if (ctx.trump === 'doubles') return isDouble(tile) ? 'doubles' : maxEnd(tile);
-  if (ctx.trump !== null && ctx.trump !== 'doubles' && shows(tile, ctx.trump)) {
+  if (ctx.trump === 'doubles') return isDouble(tile) ? 'doubles' : (maxEnd(tile) as PipSuit);
+  if (ctx.trump !== null && shows(tile, ctx.trump)) {
     return ctx.trump;
   }
-  if (isDouble(tile)) return ctx.doublesOwn ? 'doubles' : tile.a;
-  return maxEnd(tile);
+  if (isDouble(tile)) return ctx.doublesOwn ? 'doubles' : (tile.a as PipSuit);
+  return maxEnd(tile) as PipSuit;
 }
 
 /**
@@ -71,7 +71,7 @@ export function rankInSuit(tile: Tile, suit: Suit, ctx: SuitContext): number {
 /** Rank among trumps only. Double of the trump suit is highest (§2). */
 export function trumpRank(tile: Tile, ctx: SuitContext): number {
   if (ctx.trump === 'doubles') return tile.a;
-  if (ctx.trump !== null && ctx.trump !== 'doubles') {
+  if (ctx.trump !== null) {
     if (isDouble(tile)) return 7;
     return tile.a === ctx.trump ? tile.b : tile.a;
   }
