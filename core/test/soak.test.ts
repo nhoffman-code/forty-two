@@ -46,7 +46,7 @@ function assertHandInvariants(hand: GameState): void {
   expect(played).toHaveLength(hand.contract?.nello ? 21 : 28);
   expect(new Set(played).size).toBe(played.length);
   // No tiles left in the played hands (the Nello partner keeps theirs face down).
-  const partner = hand.contract ? ((hand.contract.declarer + 2) % 4) : -1;
+  const partner = hand.contract ? (hand.contract.declarer + 2) % 4 : -1;
   for (let seat = 0; seat < 4; seat++) {
     if (hand.contract?.nello && seat === partner) {
       expect(hand.hands[seat]).toHaveLength(7);
@@ -71,7 +71,9 @@ function assertResultInvariants(hand: GameState, result: ReturnType<typeof handR
     const declarerTricks = declarerTeam === 'us' ? hand.tricksUs : hand.tricksThem;
     expect(result.made).toBe(declarerTricks === 0);
     expect(result.marks).toBe(contract.marks);
-    expect(result.marksTo).toBe(declarerTricks === 0 ? declarerTeam : declarerTeam === 'us' ? 'them' : 'us');
+    expect(result.marksTo).toBe(
+      declarerTricks === 0 ? declarerTeam : declarerTeam === 'us' ? 'them' : 'us',
+    );
   } else {
     const declarerTeam = contract.declarer % 2 === 0 ? 'us' : 'them';
     const declarerPoints = declarerTeam === 'us' ? hand.pointsUs : hand.pointsThem;

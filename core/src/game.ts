@@ -12,21 +12,14 @@ import type {
   Contract,
   DoublesMode,
   GameState,
-  HandPhase,
   MatchSettings,
   MatchState,
   Seat,
   Suit,
   Tile,
 } from './types.js';
-import {
-  MARKS_TO_WIN,
-  nextSeat,
-  otherTeam,
-  partnerOf,
-  teamOf,
-} from './types.js';
-import { dealHand, nextDealer } from './deal.js';
+import { MARKS_TO_WIN, nextSeat, partnerOf } from './types.js';
+import { dealHand } from './deal.js';
 import type { Rng } from './deck.js';
 import {
   MAX_NUMBER_BID,
@@ -38,13 +31,7 @@ import {
   minBid,
 } from './bid.js';
 import { countPoints } from './counts.js';
-import {
-  belongsTo,
-  ledSuit,
-  trickWinner,
-  legalTrumpCalls,
-  type SuitContext,
-} from './suits.js';
+import { belongsTo, ledSuit, trickWinner, legalTrumpCalls, type SuitContext } from './suits.js';
 import { tileKey } from './deck.js';
 
 /** Thrown when an action is illegal (§11). The server turns these into
@@ -56,11 +43,7 @@ export class IllegalMoveError extends Error {
   }
 }
 
-export function createMatch(
-  settings: MatchSettings,
-  dealer: Seat,
-  handNumber = 1,
-): MatchState {
+export function createMatch(settings: MatchSettings, dealer: Seat, handNumber = 1): MatchState {
   return {
     settings,
     handNumber,
@@ -118,7 +101,9 @@ function nextActive(seat: Seat, state: GameState): Seat {
   return next;
 }
 
-function highestBid(bids: readonly (Bid | null)[]): { seat: Seat; bid: Extract<Bid, { kind: 'bid' }> } | null {
+function highestBid(
+  bids: readonly (Bid | null)[],
+): { seat: Seat; bid: Extract<Bid, { kind: 'bid' }> } | null {
   let best: { seat: Seat; bid: Extract<Bid, { kind: 'bid' }> } | null = null;
   for (let seat = 0; seat < 4; seat++) {
     const bid = bids[seat];
@@ -231,11 +216,7 @@ export function applyBid(state: GameState, seat: Seat, bid: Bid): void {
 }
 
 /** The Nello declarer chooses the doubles treatment (§10). */
-export function applyNelloDoublesChoice(
-  state: GameState,
-  seat: Seat,
-  mode: DoublesMode,
-): void {
+export function applyNelloDoublesChoice(state: GameState, seat: Seat, mode: DoublesMode): void {
   if (state.phase !== 'nello-doubles') {
     throw new IllegalMoveError('no Nello doubles choice pending');
   }
@@ -264,12 +245,7 @@ export function legalTiles(state: GameState, seat: Seat): Tile[] {
  * Play a tile (§7). On the declarer's first lead the trump call is made at
  * the same moment (§6): pass `trumpCall` (or it must already be pending).
  */
-export function applyPlay(
-  state: GameState,
-  seat: Seat,
-  tile: Tile,
-  trumpCall?: Suit,
-): void {
+export function applyPlay(state: GameState, seat: Seat, tile: Tile, trumpCall?: Suit): void {
   if (state.phase !== 'playing') {
     throw new IllegalMoveError('the hand is not being played');
   }
@@ -328,10 +304,7 @@ function resolveTrick(state: GameState): void {
   if (first === undefined) throw new Error('resolveTrick: empty trick');
   const suit = ledSuit(first.tile, ctx);
   const winner = trickWinner(state.currentTrick, suit, ctx);
-  const captured = state.currentTrick.reduce(
-    (sum, play) => sum + countPoints(play.tile),
-    0,
-  );
+  const captured = state.currentTrick.reduce((sum, play) => sum + countPoints(play.tile), 0);
   const points = { us: 0, them: 0 };
   points[winner === 0 || winner === 2 ? 'us' : 'them'] = 1 + captured;
   if (winner === 0 || winner === 2) state.tricksUs += 1;

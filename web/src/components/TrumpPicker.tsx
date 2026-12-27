@@ -11,13 +11,7 @@ function suitTile(suit: Suit): { a: number; b: number } {
   return suit === 'doubles' ? { a: 6, b: 6 } : { a: suit, b: suit };
 }
 
-export function TrumpPicker({
-  view,
-  onCall,
-}: {
-  view: PlayerView;
-  onCall: (suit: Suit) => void;
-}) {
+export function TrumpPicker({ view, onCall }: { view: PlayerView; onCall: (suit: Suit) => void }) {
   if (!view.mustCallTrump) return null;
   return (
     <div className="panel trump-panel">

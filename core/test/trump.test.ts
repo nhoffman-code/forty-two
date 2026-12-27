@@ -1,14 +1,9 @@
 /** §6 — The declarer's call (trumps). */
 import { describe, expect, it } from 'vitest';
-import {
-  applyBid,
-  applyPlay,
-  legalTrumpCalls,
-  IllegalMoveError,
-} from '../src/index.js';
+import { applyBid, applyPlay, legalTrumpCalls, IllegalMoveError } from '../src/index.js';
 import { dealtMatch, playingState, t } from './helpers.js';
 
-describe('§6 the declarer\'s call', () => {
+describe("§6 the declarer's call", () => {
   it('§6 a pip suit — blanks through sixes — may be called', () => {
     expect(legalTrumpCalls()).toEqual([0, 1, 2, 3, 4, 5, 6, 'doubles']);
   });
@@ -31,7 +26,14 @@ describe('§6 the declarer\'s call', () => {
       ],
       {
         declarer: 0,
-        contract: { bid: 35, nello: false, marks: 1, declarer: 0, trumpCall: null, doublesMode: null },
+        contract: {
+          bid: 35,
+          nello: false,
+          marks: 1,
+          declarer: 0,
+          trumpCall: null,
+          doublesMode: null,
+        },
       },
     );
     // Leading without a call is rejected.
@@ -55,13 +57,18 @@ describe('§6 the declarer\'s call', () => {
       ],
       {
         declarer: 0,
-        contract: { bid: 35, nello: false, marks: 1, declarer: 0, trumpCall: null, doublesMode: null },
+        contract: {
+          bid: 35,
+          nello: false,
+          marks: 1,
+          declarer: 0,
+          trumpCall: null,
+          doublesMode: null,
+        },
       },
     );
     expect(() => applyPlay(state, 0, t('6-6'), 7 as 0)).toThrow(IllegalMoveError);
-    expect(() => applyPlay(state, 0, t('6-6'), 'no-trump' as 'doubles')).toThrow(
-      IllegalMoveError,
-    );
+    expect(() => applyPlay(state, 0, t('6-6'), 'no-trump' as 'doubles')).toThrow(IllegalMoveError);
   });
 
   it('§6 only the declarer calls trumps, on the first lead', () => {
@@ -74,7 +81,14 @@ describe('§6 the declarer\'s call', () => {
       ],
       {
         declarer: 0,
-        contract: { bid: 35, nello: false, marks: 1, declarer: 0, trumpCall: null, doublesMode: null },
+        contract: {
+          bid: 35,
+          nello: false,
+          marks: 1,
+          declarer: 0,
+          trumpCall: null,
+          doublesMode: null,
+        },
       },
     );
     // Seat 1 is not the declarer and cannot lead yet (turn is seat 0).

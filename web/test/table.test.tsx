@@ -78,7 +78,7 @@ describe('TrickArea', () => {
 });
 
 describe('Hand', () => {
-  it('renders only the viewer\'s tiles and marks the legal ones', () => {
+  it("renders only the viewer's tiles and marks the legal ones", () => {
     const view = mockView({
       turn: 0,
       legalTiles: [
@@ -93,7 +93,7 @@ describe('Hand', () => {
     expect((html.match(/domino-legal/g) ?? []).length).toBe(2);
   });
 
-  it('marks nothing legal when it is not the viewer\'s turn', () => {
+  it("marks nothing legal when it is not the viewer's turn", () => {
     const view = mockView({ turn: 2 });
     const html = renderToStaticMarkup(<Hand view={view} onPlay={() => {}} />);
     expect((html.match(/domino-legal/g) ?? []).length).toBe(0);
@@ -159,7 +159,9 @@ describe('BidPanel', () => {
     expect(html).toContain('Pass');
     // Not the bidder's turn → no panel.
     const other = mockView({ phase: 'bidding', bidTurn: 1, legalBids: [30] });
-    expect(renderToStaticMarkup(<BidPanel view={other} onBid={() => {}} onPass={() => {}} />)).toBe('');
+    expect(renderToStaticMarkup(<BidPanel view={other} onBid={() => {}} onPass={() => {}} />)).toBe(
+      '',
+    );
   });
 
   it('hides Pass when the dealer must bid (left on)', () => {

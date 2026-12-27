@@ -40,7 +40,10 @@ export function mockView(overrides: Partial<PlayerView> = {}): PlayerView {
     ],
     leader: 1,
     turn: 3,
-    legalTiles: [{ a: 6, b: 3 }, { a: 6, b: 2 }],
+    legalTiles: [
+      { a: 6, b: 3 },
+      { a: 6, b: 2 },
+    ],
     mustCallTrump: false,
     completedTricks: [],
     stackedTricks: false,

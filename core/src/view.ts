@@ -104,9 +104,7 @@ export function projectView(
     handNumber: state?.handNumber ?? match?.handNumber ?? 1,
     phase: state?.phase ?? 'bidding',
     dealer: state?.dealer ?? match?.dealer ?? 0,
-    handsCounts: state
-      ? state.hands.map((hand) => hand.length)
-      : [0, 0, 0, 0],
+    handsCounts: state ? state.hands.map((hand) => hand.length) : [0, 0, 0, 0],
     yourHand: state ? (state.hands[seat] as readonly Tile[]) : [],
     partnerFaceDown: false,
     bids: state ? state.bids.map(publicBid) : [null, null, null, null],
@@ -154,8 +152,7 @@ export function projectView(
   base.leader = state.phase === 'playing' ? state.leader : null;
   base.turn = state.phase === 'playing' ? state.turn : null;
   base.completedTricks = state.completedTricks;
-  base.stackedTricks =
-    state.contract !== null && state.contract.bid >= 84 && !state.contract.nello;
+  base.stackedTricks = state.contract !== null && state.contract.bid >= 84 && !state.contract.nello;
   base.tricksUs = state.tricksUs;
   base.tricksThem = state.tricksThem;
   base.pointsUs = state.pointsUs;

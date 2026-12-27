@@ -63,7 +63,8 @@ function isTile(value: unknown): value is { a: number; b: number } {
 export function validateClientMessage(
   raw: unknown,
 ): { ok: true; message: ClientMessage } | { ok: false; error: string } {
-  if (typeof raw !== 'object' || raw === null) return { ok: false, error: 'message must be an object' };
+  if (typeof raw !== 'object' || raw === null)
+    return { ok: false, error: 'message must be an object' };
   const msg = raw as Record<string, unknown>;
   const type = msg.type;
   if (typeof type !== 'string') return { ok: false, error: 'message.type is required' };
@@ -73,7 +74,10 @@ export function validateClientMessage(
       if (typeof msg.name !== 'string' || msg.name.trim().length === 0 || msg.name.length > 24) {
         return { ok: false, error: 'name is required (1–24 characters)' };
       }
-      if (msg.roomCode !== undefined && (typeof msg.roomCode !== 'string' || !/^[A-Z0-9]{4,6}$/.test(msg.roomCode))) {
+      if (
+        msg.roomCode !== undefined &&
+        (typeof msg.roomCode !== 'string' || !/^[A-Z0-9]{4,6}$/.test(msg.roomCode))
+      ) {
         return { ok: false, error: 'roomCode must be 4–6 letters/digits' };
       }
       if (msg.token !== undefined && typeof msg.token !== 'string') {
@@ -97,7 +101,10 @@ export function validateClientMessage(
       if (!ALL_PASS_MODES.includes(msg.allPassMode as (typeof ALL_PASS_MODES)[number])) {
         return { ok: false, error: 'allPassMode must be thrown-in or left-on' };
       }
-      return { ok: true, message: { type: 'setSettings', allPassMode: msg.allPassMode as 'thrown-in' | 'left-on' } };
+      return {
+        ok: true,
+        message: { type: 'setSettings', allPassMode: msg.allPassMode as 'thrown-in' | 'left-on' },
+      };
     }
     case 'start':
       return { ok: true, message: { type: 'start' } };
@@ -110,13 +117,25 @@ export function validateClientMessage(
       return { ok: true, message: { type: 'swapSeat', seat: msg.seat } };
     }
     case 'bid': {
-      if (typeof msg.value !== 'number' || !Number.isInteger(msg.value) || msg.value < 30 || msg.value > 210) {
+      if (
+        typeof msg.value !== 'number' ||
+        !Number.isInteger(msg.value) ||
+        msg.value < 30 ||
+        msg.value > 210
+      ) {
         return { ok: false, error: 'bid value must be an integer 30–210' };
       }
       if (msg.nello !== undefined && typeof msg.nello !== 'boolean') {
         return { ok: false, error: 'nello must be a boolean' };
       }
-      return { ok: true, message: { type: 'bid', value: msg.value, ...(msg.nello !== undefined ? { nello: msg.nello } : {}) } };
+      return {
+        ok: true,
+        message: {
+          type: 'bid',
+          value: msg.value,
+          ...(msg.nello !== undefined ? { nello: msg.nello } : {}),
+        },
+      };
     }
     case 'pass':
       return { ok: true, message: { type: 'pass' } };

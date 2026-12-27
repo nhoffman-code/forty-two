@@ -20,7 +20,9 @@ export function Lobby({ view }: { view: PlayerView }) {
   );
   const allConnected = view.connected.every((c) => c);
   const allReady = filled === 4 && othersReady && allConnected;
-  const waitingCount = view.names.filter((name, seat) => name.length > 0 && seat !== view.hostSeat && !view.ready[seat]).length;
+  const waitingCount = view.names.filter(
+    (name, seat) => name.length > 0 && seat !== view.hostSeat && !view.ready[seat],
+  ).length;
 
   const copyLink = async () => {
     const url = `${window.location.origin}${window.location.pathname}#room=${roomCode}`;
@@ -67,10 +69,18 @@ export function Lobby({ view }: { view: PlayerView }) {
               </span>
               {isHost && name && seat !== view.seat ? (
                 <span className="seat-actions">
-                  <button type="button" className="btn btn-small" onClick={() => send({ type: 'kick', seat })}>
+                  <button
+                    type="button"
+                    className="btn btn-small"
+                    onClick={() => send({ type: 'kick', seat })}
+                  >
                     Kick
                   </button>
-                  <button type="button" className="btn btn-small" onClick={() => send({ type: 'swapSeat', seat })}>
+                  <button
+                    type="button"
+                    className="btn btn-small"
+                    onClick={() => send({ type: 'swapSeat', seat })}
+                  >
                     Swap
                   </button>
                 </span>
@@ -100,7 +110,12 @@ export function Lobby({ view }: { view: PlayerView }) {
       </div>
 
       {isHost ? (
-        <button type="button" className="btn btn-start" disabled={!allReady || status !== 'connected'} onClick={() => send({ type: 'start' })}>
+        <button
+          type="button"
+          className="btn btn-start"
+          disabled={!allReady || status !== 'connected'}
+          onClick={() => send({ type: 'start' })}
+        >
           {allReady ? 'Start game' : `Waiting for players (${waitingCount} not ready)`}
         </button>
       ) : (
@@ -109,7 +124,7 @@ export function Lobby({ view }: { view: PlayerView }) {
           className={`btn btn-ready ${view.ready[view.seat] ? 'btn-ready-on' : ''}`}
           onClick={() => send({ type: 'ready', ready: !view.ready[view.seat] })}
         >
-          {view.ready[view.seat] ? 'Ready ✓' : 'I\'m ready'}
+          {view.ready[view.seat] ? 'Ready ✓' : "I'm ready"}
         </button>
       )}
     </div>

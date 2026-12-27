@@ -28,10 +28,7 @@ const LOSE_HANDS: readonly (readonly Tile[])[] = [
   [t('6-5'), t('6-4'), t('6-3'), t('6-2'), t('6-1'), t('3-1'), t('0-0')],
 ];
 
-function nelloState(
-  hands: readonly (readonly Tile[])[],
-  extra?: Partial<GameState>,
-): GameState {
+function nelloState(hands: readonly (readonly Tile[])[], extra?: Partial<GameState>): GameState {
   return playingState(hands, {
     declarer: 0,
     contract: {
@@ -59,7 +56,7 @@ describe('§10 Nello', () => {
     expect(hand.phase).toBe('nello-doubles');
   });
 
-  it('§10 the declarer\'s partner turns their tiles face down and takes no part', () => {
+  it("§10 the declarer's partner turns their tiles face down and takes no part", () => {
     const state = nelloState(MODE_HANDS);
     // Partner is seat 2. Play order skips seat 2 entirely.
     applyPlay(state, 0, t('6-5')); // declarer leads; no trump call in Nello
@@ -96,9 +93,7 @@ describe('§10 Nello', () => {
   it('§10 the declarer picks the doubles mode right after calling Nello', () => {
     const state = nelloState(MODE_HANDS, { phase: 'nello-doubles' });
     state.contract = { ...state.contract, doublesMode: null };
-    expect(() => applyNelloDoublesChoice(state, 1, 'high')).toThrow(
-      IllegalMoveError,
-    );
+    expect(() => applyNelloDoublesChoice(state, 1, 'high')).toThrow(IllegalMoveError);
     applyNelloDoublesChoice(state, 0, 'own');
     expect(state.contract?.doublesMode).toBe('own');
     expect(state.phase).toBe('playing');
@@ -128,7 +123,7 @@ describe('§10 Nello', () => {
     expect(legalTiles(state, 2)).toEqual([t('3-3')]);
   });
 
-  it('§10 the declarer\'s side must take no tricks: zero tricks scores the mark(s) bid', () => {
+  it("§10 the declarer's side must take no tricks: zero tricks scores the mark(s) bid", () => {
     const state = nelloState(LOSE_HANDS);
     // Seat 1 wins every trick with the higher tile; play in turn order.
     let guard = 0;
@@ -145,7 +140,7 @@ describe('§10 Nello', () => {
     expect(score.marksTo).toBe('us');
   });
 
-  it('§10 one trick by the declarer\'s side sets the hand; opponents score the mark(s) bid', () => {
+  it("§10 one trick by the declarer's side sets the hand; opponents score the mark(s) bid", () => {
     // Hands where seat 0 (declarer) wins trick 1 and the rest is played out.
     const state = nelloState([
       [t('1-0'), t('2-0'), t('3-0'), t('4-0'), t('5-0'), t('6-0'), t('0-0')],

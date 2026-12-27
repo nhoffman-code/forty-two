@@ -55,11 +55,7 @@ export function legalNelloBids(previous: number | null): number[] {
   return legalBids(previous).filter((v) => v >= MAX_NUMBER_BID);
 }
 
-export function isLegalBid(
-  previous: number | null,
-  value: number,
-  nello: boolean,
-): boolean {
+export function isLegalBid(previous: number | null, value: number, nello: boolean): boolean {
   if (nello) return legalNelloBids(previous).includes(value);
   return legalBids(previous).includes(value);
 }

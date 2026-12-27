@@ -21,7 +21,8 @@ export function TrickPile({ view }: { view: PlayerView }) {
   if (tricks.length === 0) return <div className="trick-pile trick-pile-empty" />;
   if (view.stackedTricks) {
     // Mark bids: a single stack — only the last trick shows.
-    const last = tricks[tricks.length - 1]!;
+    const last = tricks.at(-1);
+    if (last === undefined) return <div className="trick-pile trick-pile-empty" />;
     return (
       <div className="trick-pile trick-pile-stacked" title={`${tricks.length} tricks stacked`}>
         <TrickMini trick={last} />

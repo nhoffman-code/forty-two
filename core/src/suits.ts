@@ -62,7 +62,7 @@ export function ledSuit(tile: Tile, ctx: SuitContext): Suit {
  * highest in its suit; the rest rank by their other end, 6 down to 0.
  * For the doubles suit, rank is the double's number (6-6 high to 0-0 low).
  */
-export function rankInSuit(tile: Tile, suit: Suit, ctx: SuitContext): number {
+export function rankInSuit(tile: Tile, suit: Suit): number {
   if (suit === 'doubles') return tile.a;
   if (isDouble(tile)) return 7;
   return tile.a === suit ? tile.b : tile.a;
@@ -79,12 +79,7 @@ export function trumpRank(tile: Tile, ctx: SuitContext): number {
 }
 
 /** Does `candidate` beat `current` in a trick led as `ledSuit`? (§7) */
-export function beats(
-  candidate: Tile,
-  current: Tile,
-  ledSuit: Suit,
-  ctx: SuitContext,
-): boolean {
+export function beats(candidate: Tile, current: Tile, ledSuit: Suit, ctx: SuitContext): boolean {
   const cTrump = isTrump(candidate, ctx);
   const curTrump = isTrump(current, ctx);
   if (cTrump !== curTrump) return cTrump;
@@ -93,15 +88,11 @@ export function beats(
   const curOfSuit = belongsTo(current, ledSuit, ctx);
   if (cOfSuit !== curOfSuit) return cOfSuit;
   if (!cOfSuit) return false; // both void plays — neither beats the other.
-  return rankInSuit(candidate, ledSuit, ctx) > rankInSuit(current, ledSuit, ctx);
+  return rankInSuit(candidate, ledSuit) > rankInSuit(current, ledSuit);
 }
 
 /** The seat that wins a completed trick (§7). */
-export function trickWinner(
-  plays: readonly TrickPlay[],
-  ledSuit: Suit,
-  ctx: SuitContext,
-): Seat {
+export function trickWinner(plays: readonly TrickPlay[], ledSuit: Suit, ctx: SuitContext): Seat {
   let best: TrickPlay | null = null;
   for (const play of plays) {
     if (best === null) {

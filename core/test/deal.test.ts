@@ -10,7 +10,6 @@ import {
   mulberry32,
   tileOrder,
 } from '../src/index.js';
-import { t } from './helpers.js';
 
 describe('§4 dealing and the deal rotation', () => {
   it('§4 the first dealer is chosen by draw: highest tile wins', () => {
@@ -56,7 +55,7 @@ describe('§4 dealing and the deal rotation', () => {
     }
   });
 
-  it('§4 the player to the dealer\'s left bids first', () => {
+  it("§4 the player to the dealer's left bids first", () => {
     const match = createMatch({ allPassMode: 'thrown-in' }, 1);
     const hand = startHand(match, mulberry32(3));
     expect(hand.bidTurn).toBe(2); // dealer's left

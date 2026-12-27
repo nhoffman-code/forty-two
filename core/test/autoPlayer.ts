@@ -104,10 +104,7 @@ export function createAutoPlayer(seat: Seat, seed: number): AutoPlayer {
  * Play one hand to completion with the given auto-players. Returns the
  * finished state (phase 'hand-over'). Throws if an action is illegal.
  */
-export function playHandWith(
-  state: GameState,
-  players: readonly AutoPlayer[],
-): GameState {
+export function playHandWith(state: GameState, players: readonly AutoPlayer[]): GameState {
   let guard = 0;
   while (state.phase !== 'hand-over') {
     if (++guard > 500) throw new Error('playHandWith: runaway hand');

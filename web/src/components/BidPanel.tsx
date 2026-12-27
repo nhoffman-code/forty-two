@@ -26,7 +26,12 @@ export function BidPanel({
       </div>
       <div className="panel-row">
         {bids.map((value) => (
-          <button key={value} type="button" className="btn bid-btn" onClick={() => onBid(value, false)}>
+          <button
+            key={value}
+            type="button"
+            className="btn bid-btn"
+            onClick={() => onBid(value, false)}
+          >
             {value}
           </button>
         ))}
@@ -35,7 +40,10 @@ export function BidPanel({
             key="nello"
             type="button"
             className="btn bid-btn bid-nello"
-            onClick={() => onBid(nello[0]!, true)}
+            onClick={() => {
+              const first = nello[0];
+              if (first !== undefined) onBid(first, true);
+            }}
             title="Bid Nello — take no tricks"
           >
             Nello

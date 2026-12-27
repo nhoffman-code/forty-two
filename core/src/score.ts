@@ -10,12 +10,7 @@
  *   the mark(s) bid, one trick or more sets and the opponents score them.
  * - First partnership to seven marks wins the match.
  */
-import type {
-  GameState,
-  HandResult,
-  MatchState,
-  Team,
-} from './types.js';
+import type { GameState, HandResult, MatchState, Team } from './types.js';
 import { MARKS_TO_WIN, otherTeam, teamOf } from './types.js';
 import { nextDealer } from './deal.js';
 
@@ -31,10 +26,8 @@ export function scoreHand(state: GameState): HandScore {
   const contract = state.contract;
   if (!contract) throw new Error('scoreHand: no contract yet');
   const declarerTeam = teamOf(contract.declarer);
-  const declarerTricks =
-    declarerTeam === 'us' ? state.tricksUs : state.tricksThem;
-  const declarerPoints =
-    declarerTeam === 'us' ? state.pointsUs : state.pointsThem;
+  const declarerTricks = declarerTeam === 'us' ? state.tricksUs : state.tricksThem;
+  const declarerPoints = declarerTeam === 'us' ? state.pointsUs : state.pointsThem;
   if (contract.nello) {
     const made = declarerTricks === 0;
     return {
@@ -47,8 +40,7 @@ export function scoreHand(state: GameState): HandScore {
   }
   // Mark bids (84+) are contracts to take all the tricks (§12); number bids
   // (30–42) are made by reaching at least the bid in points (§8).
-  const made =
-    contract.bid >= 84 ? declarerTricks === 7 : declarerPoints >= contract.bid;
+  const made = contract.bid >= 84 ? declarerTricks === 7 : declarerPoints >= contract.bid;
   return {
     made,
     marks: contract.marks,

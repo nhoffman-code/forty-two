@@ -1,12 +1,6 @@
 /** §8 — Scoring the hand. */
 import { describe, expect, it } from 'vitest';
-import {
-  applyPlay,
-  applyBid,
-  legalTiles,
-  scoreHand,
-  handResult,
-} from '../src/index.js';
+import { applyPlay, applyBid, legalTiles, scoreHand, handResult } from '../src/index.js';
 import { dealtMatch, playingState, t } from './helpers.js';
 
 function finishedState(extra?: Parameters<typeof playingState>[1]) {
@@ -43,7 +37,7 @@ function finishedState(extra?: Parameters<typeof playingState>[1]) {
 }
 
 describe('§8 scoring the hand', () => {
-  it('§8 each side\'s hand total = tricks won + count tiles captured', () => {
+  it("§8 each side's hand total = tricks won + count tiles captured", () => {
     const state = finishedState();
     expect(state.phase).toBe('hand-over');
     // Seat 0 wins all seven tricks with sixes; counts land wherever played.
@@ -52,7 +46,7 @@ describe('§8 scoring the hand', () => {
     expect(result.tricksUs + result.tricksThem).toBe(7);
   });
 
-  it('§8 made if the declarer\'s side reaches at least the bid', () => {
+  it("§8 made if the declarer's side reaches at least the bid", () => {
     const state = finishedState();
     // Declarer (seat 0, "us") takes all 7 tricks + every count in them.
     const score = scoreHand(state);

@@ -6,7 +6,6 @@ import {
   markTally,
   MARKS_TO_WIN,
   type HandResult,
-  type MatchState,
 } from '../src/index.js';
 
 function result(marksTo: 'us' | 'them', marks: number, handNumber: number): HandResult {

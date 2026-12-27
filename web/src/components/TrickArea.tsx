@@ -7,7 +7,7 @@ import type { PlayerView, Seat, TrickPlay } from '@forty-two/core';
 import { Domino } from './Domino.js';
 
 function positionOf(view: PlayerView, seat: Seat): 'bottom' | 'left' | 'top' | 'right' {
-  const rel = ((seat - view.seat) + 4) % 4;
+  const rel = (seat - view.seat + 4) % 4;
   return rel === 0 ? 'bottom' : rel === 1 ? 'left' : rel === 2 ? 'top' : 'right';
 }
 

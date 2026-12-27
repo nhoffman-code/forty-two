@@ -143,7 +143,7 @@ describe('lobby', () => {
 });
 
 describe('server-authoritative actions', () => {
-  it('runs a bid round and deals the hand to the dealer\'s left first', () => {
+  it("runs a bid round and deals the hand to the dealer's left first", () => {
     const f = fourPlayers();
     startGame(f);
     const hand = f.room.hand!;
@@ -188,7 +188,7 @@ describe('server-authoritative actions', () => {
     expect(hand.currentTrick).toHaveLength(before);
   });
 
-  it('requires the trump call on the declarer\'s first lead', () => {
+  it("requires the trump call on the declarer's first lead", () => {
     const f = fourPlayers();
     startGame(f);
     const hand = f.room.hand!;
@@ -226,7 +226,7 @@ describe('server-authoritative actions', () => {
     expect(hand.trumpCall).toBe('doubles');
   });
 
-  it('rejects plays when it is not a player\'s turn', () => {
+  it("rejects plays when it is not a player's turn", () => {
     const f = fourPlayers();
     startGame(f);
     const hand = f.room.hand!;
@@ -252,6 +252,7 @@ describe('filtered views', () => {
     expect(view.yourHand).toHaveLength(7);
     // The view has no field exposing other seats' tiles.
     const json = JSON.stringify(view);
+    expect(json).not.toContain('"hands":');
     for (const tile of view.yourHand) {
       // own tiles appear; nothing else tile-shaped beyond counts/tricks
       expect(tile.a).toBeGreaterThanOrEqual(0);

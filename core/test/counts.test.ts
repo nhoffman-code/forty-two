@@ -1,12 +1,6 @@
 /** §3 — Point values — the 42. */
 import { describe, expect, it } from 'vitest';
-import {
-  countPoints,
-  fullDeck,
-  COUNT_TOTAL,
-  TRICK_POINTS,
-  HAND_POINTS,
-} from '../src/index.js';
+import { countPoints, fullDeck, COUNT_TOTAL, TRICK_POINTS, HAND_POINTS } from '../src/index.js';
 import { t } from './helpers.js';
 
 describe('§3 point values', () => {

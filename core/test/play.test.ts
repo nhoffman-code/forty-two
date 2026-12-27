@@ -58,7 +58,7 @@ describe('§7 playing the hand', () => {
     expect(state.completedTricks[0]!.winner).toBe(0);
   });
 
-  it('§7 a led double is a lead of that double\'s number, unless doubles are trump', () => {
+  it("§7 a led double is a lead of that double's number, unless doubles are trump", () => {
     const state = trickState();
     applyPlay(state, 0, t('5-5'), 6); // sixes trump; 5-5 leads fives
     applyPlay(state, 1, t('5-4')); // must follow fives

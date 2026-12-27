@@ -11,7 +11,7 @@ function teamLabel(view: PlayerView, team: 'us' | 'them'): string {
 
 export function ScoreBoard({ view }: { view: PlayerView }) {
   const contract = view.contract;
-  const turnName = view.turn !== null ? (view.names[view.turn] || `Seat ${view.turn}`) : null;
+  const turnName = view.turn !== null ? view.names[view.turn] || `Seat ${view.turn}` : null;
   return (
     <div className="scoreboard">
       <div className="score-team score-us">

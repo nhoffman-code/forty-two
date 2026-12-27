@@ -28,7 +28,7 @@ describe('§2 suits and ranking', () => {
     expect(belongsTo(t('6-3'), 5, noTrump)).toBe(false);
   });
 
-  it('§2 a double belongs only to its own number\'s suit', () => {
+  it("§2 a double belongs only to its own number's suit", () => {
     expect(belongsTo(t('6-6'), 6, noTrump)).toBe(true);
     expect(belongsTo(t('6-6'), 3, noTrump)).toBe(false);
     expect(belongsTo(t('0-0'), 0, noTrump)).toBe(true);
@@ -37,7 +37,7 @@ describe('§2 suits and ranking', () => {
   it('§2 within a suit the double is highest; the rest rank by their other end 6 down to 0', () => {
     // Sixes high → low: 6-6, 6-5, 6-4, 6-3, 6-2, 6-1, 6-0.
     const sixes = [t('6-6'), t('6-5'), t('6-4'), t('6-3'), t('6-2'), t('6-1'), t('6-0')];
-    const ranks = sixes.map((tile) => rankInSuit(tile, 6, noTrump));
+    const ranks = sixes.map((tile) => rankInSuit(tile, 6));
     expect(ranks).toEqual([7, 5, 4, 3, 2, 1, 0]);
   });
 

@@ -46,11 +46,7 @@ function JoinScreen() {
 }
 
 function HandOverlay({ result }: { result: HandResult }) {
-  const title = result.thrownIn
-    ? 'Thrown in'
-    : result.made
-      ? 'Made'
-      : 'Set';
+  const title = result.thrownIn ? 'Thrown in' : result.made ? 'Made' : 'Set';
   const detail = result.thrownIn
     ? 'No contract — the deal passes.'
     : `${result.marksTo === 'us' ? 'Us' : 'Them'} score ${result.marks} mark${result.marks === 1 ? '' : 's'} (${markTally(result.marks)}).`;
@@ -60,7 +56,8 @@ function HandOverlay({ result }: { result: HandResult }) {
         <div className="overlay-title">{title}</div>
         <div className="overlay-detail">{detail}</div>
         <div className="overlay-score">
-          Us {result.tricksUs} trk / {result.pointsUs} pts · Them {result.tricksThem} trk / {result.pointsThem} pts
+          Us {result.tricksUs} trk / {result.pointsUs} pts · Them {result.tricksThem} trk /{' '}
+          {result.pointsThem} pts
         </div>
       </div>
     </div>
@@ -84,7 +81,13 @@ function App() {
   if (view === null) {
     return (
       <div className="app">
-        <Banner view={null} status={status} error={error} onAbandon={() => {}} onDismissError={clearError} />
+        <Banner
+          view={null}
+          status={status}
+          error={error}
+          onAbandon={() => {}}
+          onDismissError={clearError}
+        />
         <JoinScreen />
       </div>
     );
@@ -106,14 +109,20 @@ function App() {
         <div className="overlay overlay-match">
           <div className="overlay-card">
             <div className="overlay-title">
-              {matchResult.winner === 'us' ? 'Us win' : 'Them win'} {markTally(matchResult.marks[matchResult.winner])}
+              {matchResult.winner === 'us' ? 'Us win' : 'Them win'}{' '}
+              {markTally(matchResult.marks[matchResult.winner])}
             </div>
             <div className="overlay-detail">
-              Final marks — Us {markTally(matchResult.marks.us) || '0'} · Them {markTally(matchResult.marks.them) || '0'}
+              Final marks — Us {markTally(matchResult.marks.us) || '0'} · Them{' '}
+              {markTally(matchResult.marks.them) || '0'}
             </div>
             <div className="overlay-actions">
               {view.seat === view.hostSeat ? (
-                <button type="button" className="btn btn-start" onClick={() => send({ type: 'start' })}>
+                <button
+                  type="button"
+                  className="btn btn-start"
+                  onClick={() => send({ type: 'start' })}
+                >
                   New match
                 </button>
               ) : null}

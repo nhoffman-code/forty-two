@@ -44,7 +44,7 @@ This file states the complete rule set for your family's game, based on the answ
 
 - **One round of bidding.** Starting with the dealer's left and going clockwise, each player gets **exactly one turn** to bid or pass.
 - The **minimum bid is 30.** Each bid must be **higher** than the previous one. Bids run 30, 31, 32, … up to 42.
-- A bid is a promise: *"my partnership and I will win at least this many of the hand's 42 points."*
+- A bid is a promise: _"my partnership and I will win at least this many of the hand's 42 points."_
 - A bid of **42** means the bidder's side undertakes to take **every point** — all seven tricks and all five counts. This is **"one mark."**
 - Bids **above 42** are made in **marks**: 84 (two marks), 126 (three), 168 (four), 210 (five). The **highest opening bid is two marks (84)**; each subsequent raise goes one mark higher. The **ceiling is five marks (210)** — since bidding goes around the table only once, 5 is the final bid and cannot be overcalled.
 - The **highest bidder** becomes the **declarer** and wins the right to name trumps.
@@ -58,7 +58,7 @@ When the declarer leads the first domino, they call the trump for the hand. Two 
 1. **A pip suit** — blanks through sixes. Every tile showing that number is trump for the hand.
 2. **Doubles** — all seven doubles form a trump suit of their own, ranked 6-6 (high) down to 0-0 (low). They leave their pip suits entirely.
 
-*(No-trump / "follow me" is not used in this family's game.)*
+_(No-trump / "follow me" is not used in this family's game.)_
 
 ## 7. Playing the hand
 
@@ -72,6 +72,7 @@ When the declarer leads the first domino, they call the trump for the hand. Two 
 - Play continues for **seven tricks**; every tile is played exactly once. The hand **does not end early** — all seven tricks are always played, even if the contract is already made or set.
 
 ### Doubles-as-trump follow rules
+
 - If a **double is led**, players holding a double must follow with a double; a player with no double may play any tile.
 - If a **non-double is led**, a double may not be played to the trick unless the player is **void** in the suit led.
 
@@ -103,7 +104,7 @@ The only special contract is **Nello**.
 - The declarer's side must take **no tricks**. If they take even one trick, the hand is **set** and the opponents score the mark(s) bid.
 - If the declarer's side takes no tricks, they score the mark(s) bid.
 
-*(Plunge, Splash, Sevens, and Low-No are not used.)*
+_(Plunge, Splash, Sevens, and Low-No are not used.)_
 
 ## 11. Fouls and irregularities
 
@@ -119,24 +120,24 @@ The only special contract is **Nello**.
 
 ## 13. Key terminology
 
-| Term | Meaning |
-|---|---|
-| bones / rocks / tiles | dominoes |
-| count / grease / sugar / money | the five scoring tiles |
-| nickel | a 5-point count |
-| dime | a 10-point count |
-| off / offs | non-trump, non-count tiles of little value |
-| cow | the trump just below the double |
-| bull / big kahuna | the double of the trump suit |
-| declarer | the player who won the bid |
-| make / set | fulfilling or failing a contract |
-| nello | a contract to lose every trick |
-| shake / wash / stir | shuffle |
-| shaker | the dealer |
-| punt | leading a low tile hoping your partner wins the trick |
-| walk / walker | the highest remaining tile of a suit, certain to win if led |
-| mark | the unit of tally scoring |
-| left on | the variant where the dealer must bid if all pass |
+| Term                           | Meaning                                                     |
+| ------------------------------ | ----------------------------------------------------------- |
+| bones / rocks / tiles          | dominoes                                                    |
+| count / grease / sugar / money | the five scoring tiles                                      |
+| nickel                         | a 5-point count                                             |
+| dime                           | a 10-point count                                            |
+| off / offs                     | non-trump, non-count tiles of little value                  |
+| cow                            | the trump just below the double                             |
+| bull / big kahuna              | the double of the trump suit                                |
+| declarer                       | the player who won the bid                                  |
+| make / set                     | fulfilling or failing a contract                            |
+| nello                          | a contract to lose every trick                              |
+| shake / wash / stir            | shuffle                                                     |
+| shaker                         | the dealer                                                  |
+| punt                           | leading a low tile hoping your partner wins the trick       |
+| walk / walker                  | the highest remaining tile of a suit, certain to win if led |
+| mark                           | the unit of tally scoring                                   |
+| left on                        | the variant where the dealer must bid if all pass           |
 
 ## Decisions
 
