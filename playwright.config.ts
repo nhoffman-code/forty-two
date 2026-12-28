@@ -12,7 +12,7 @@ export default defineConfig({
     viewport: { width: 412, height: 900 }, // phone-first
   },
   webServer: {
-    command: 'npm run build -w web && npx tsx e2e/start.ts',
+    command: 'npm run build -w core && npm run build -w web && npx tsx e2e/start.ts',
     url: 'http://localhost:3099/healthz',
     reuseExistingServer: false,
     timeout: 180_000,
