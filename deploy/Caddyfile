@@ -1,7 +1,7 @@
-# Caddyfile for fortytwo.example.com — replace the domain at deploy time.
+# Caddyfile for nathanhoffman.fyi.
 # Caddy handles auto-TLS and proxies WebSockets (socket.io) out of the box.
 
-fortytwo.example.com {
+nathanhoffman.fyi {
 	encode gzip
 
 	handle /socket.io/* {

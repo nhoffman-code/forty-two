@@ -44,6 +44,10 @@ Target: a small VPS (~$5/mo) with a domain pointed at it, Caddy for
 auto-TLS and WebSocket proxying, the app under systemd with the SQLite
 volume persisted.
 
+For a fresh Ubuntu 24.04 VPS, `deploy/setup-vps.sh` automates the steps
+below (it still needs DNS pointed at the server and, for a private repo,
+a deploy key on the VPS).
+
 1. On the VPS: install Node 24, clone the repo, `npm ci && npm run build`.
 2. Copy `deploy/forty-two.service` to `/etc/systemd/system/`, edit
    `WorkingDirectory` and `User`, then `systemctl enable --now forty-two`.
