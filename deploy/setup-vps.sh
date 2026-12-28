@@ -48,7 +48,10 @@ echo "    node $(/usr/bin/node -v)"
 
 echo "==> Firewall (SSH first so we don't lock ourselves out, then web)"
 ufw allow OpenSSH
-ufw allow 'Nginx Full' # 80 + 443/tcp
+# Open web ports explicitly. (The 'Nginx Full' ufw profile only exists when
+# the nginx package is installed; this app uses Caddy, so use plain ports.)
+ufw allow 80/tcp # HTTP — also used by Caddy's ACME TLS challenge
+ufw allow 443/tcp # HTTPS
 ufw --force enable
 
 echo "==> Caddy"
