@@ -27,8 +27,23 @@ interface StoredSession {
 function loadSession(): StoredSession | null {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
-    return raw ? (JSON.parse(raw) as StoredSession) : null;
+    if (raw === null) return null;
+    const value: unknown = JSON.parse(raw);
+    if (typeof value !== 'object' || value === null) return null;
+    const session = value as Record<string, unknown>;
+    if (
+      typeof session.roomCode !== 'string' ||
+      !/^[A-Z0-9]{4,6}$/.test(session.roomCode) ||
+      typeof session.token !== 'string' ||
+      session.token.length === 0 ||
+      typeof session.name !== 'string'
+    ) {
+      localStorage.removeItem(STORAGE_KEY);
+      return null;
+    }
+    return { roomCode: session.roomCode, token: session.token, name: session.name };
   } catch {
+    localStorage.removeItem(STORAGE_KEY);
     return null;
   }
 }
@@ -108,12 +123,16 @@ export function GameProvider({ children }: { children: ReactNode }): JSX.Element
   );
 
   const leave = useCallback(() => {
+    send({ type: 'leave' });
     saveSession(null);
     sessionRef.current = null;
     setView(null);
     setJoined(null);
     setError(null);
-  }, []);
+    setTrick(null);
+    setHandResult(null);
+    setMatchResult(null);
+  }, [send]);
 
   const clearError = useCallback(() => setError(null), []);
 

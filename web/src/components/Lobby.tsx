@@ -3,14 +3,19 @@
  * settings toggle and controls (start, kick, swap), copy-link, and the
  * "waiting for players" state.
  */
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { PlayerView, Seat } from '@forty-two/core';
 import { useGame } from '../game.js';
 
 export function Lobby({ view }: { view: PlayerView }) {
   const { send, status, joined } = useGame();
   const [copied, setCopied] = useState(false);
+  const copyTimer = useRef<number | null>(null);
   const isHost = view.seat === view.hostSeat;
+
+  useEffect(() => () => {
+    if (copyTimer.current !== null) window.clearTimeout(copyTimer.current);
+  }, []);
   const roomCode = joined?.roomCode ?? '';
   const filled = view.names.filter((n) => n.length > 0).length;
   // The host is implicitly ready — they start the game. Everyone else must
@@ -29,7 +34,11 @@ export function Lobby({ view }: { view: PlayerView }) {
     try {
       await navigator.clipboard.writeText(url);
       setCopied(true);
-      setTimeout(() => setCopied(false), 1500);
+      if (copyTimer.current !== null) window.clearTimeout(copyTimer.current);
+      copyTimer.current = window.setTimeout(() => {
+        setCopied(false);
+        copyTimer.current = null;
+      }, 1500);
     } catch {
       /* clipboard unavailable */
     }

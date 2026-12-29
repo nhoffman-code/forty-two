@@ -64,6 +64,7 @@ export interface RoomSender {
 const CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // no 0/O/1/I
 const CODE_LENGTH = 5;
 const LOBBY_EXPIRY_MS = 30 * 60 * 1000;
+const INACTIVE_ROOM_EXPIRY_MS = 24 * 60 * 60 * 1000;
 
 export interface JoinResult {
   room: Room;
@@ -84,7 +85,16 @@ export class RoomManager {
     this.sender = sender;
     this.rng = rng;
     for (const stored of db.allRooms()) {
-      this.rooms.set(stored.code, stored as Room);
+      const room = stored as Room;
+      room.lastActivityAt = room.lastActivityAt ?? room.updatedAt;
+      for (const player of room.players) {
+        if (player !== null) {
+          player.connected = false;
+          player.socketId = null;
+        }
+      }
+      this.rooms.set(room.code, room);
+      this.persist(room);
     }
   }
 
@@ -171,10 +181,7 @@ export class RoomManager {
           resumed = true;
           resumedReady = existing.ready;
         } else {
-          const free = this.emptySeat(room);
-          if (free === null) throw new IllegalMoveError('room is full');
-          seat = free;
-          playerToken = randomUUID();
+          throw new IllegalMoveError('session is not in this room');
         }
       } else {
         const free = this.emptySeat(room);
@@ -320,6 +327,9 @@ export class RoomManager {
         case 'nelloDoublesChoice':
           this.onNelloDoubles(loc, socketId, msg.mode);
           break;
+        case 'leave':
+          this.onLeave(loc, socketId);
+          break;
         case 'abandonHand':
           this.onAbandonHand(loc, socketId);
           break;
@@ -440,9 +450,14 @@ export class RoomManager {
       return;
     }
     const hostSeat = host.seat;
-    // Swap the seats: the host moves to `seat`, the other player to `hostSeat`.
+    // Swap the seats while keeping host identity on the host player.
     room.players[seat] = { ...host, seat: seat as Seat };
-    room.players[hostSeat] = { ...other, seat: hostSeat };
+    room.players[hostSeat] = { ...other, seat: hostSeat, ready: other.ready };
+    room.hostSeat = seat as Seat;
+    const swappedHost = room.players[room.hostSeat];
+    if (swappedHost !== null && swappedHost !== undefined) {
+      room.players[room.hostSeat] = { ...swappedHost, ready: false };
+    }
     const hostLoc = this.sockets.get(host.socketId ?? '');
     const otherLoc = this.sockets.get(other.socketId ?? '');
     if (hostLoc) hostLoc.seat = seat as Seat;
@@ -552,6 +567,10 @@ export class RoomManager {
     this.afterHandAction(room, socketId, before);
   }
 
+  private onLeave(loc: { room: Room; seat: Seat }, socketId: string): void {
+    this.disconnect(socketId);
+  }
+
   private onAbandonHand(loc: { room: Room; seat: Seat }, socketId: string): void {
     this.requireHost(loc, socketId);
     if (loc.seat !== loc.room.hostSeat) return;
@@ -649,13 +668,13 @@ export class RoomManager {
     return { room, seat, token: player.token, resumed: true };
   }
 
-  /** Expire abandoned lobby rooms (§ hardening). */
+  /** Expire abandoned lobbies and inactive rooms (§ hardening). */
   sweep(now = Date.now()): string[] {
     const expired: string[] = [];
     for (const room of this.rooms.values()) {
-      if (room.phase !== 'lobby') continue;
       const allDown = room.players.every((p) => p === null || !p.connected);
-      if (allDown && now - room.lastActivityAt > LOBBY_EXPIRY_MS) {
+      const threshold = room.phase === 'lobby' ? LOBBY_EXPIRY_MS : INACTIVE_ROOM_EXPIRY_MS;
+      if (allDown && now - room.lastActivityAt > threshold) {
         expired.push(room.code);
       }
     }

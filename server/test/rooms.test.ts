@@ -95,6 +95,13 @@ describe('lobby', () => {
     expect(() => f.manager.join('X', 'NOPE9', undefined, 's5')).toThrow('not found');
   });
 
+  it('rejects a stale token when joining another room', () => {
+    const f = fourPlayers();
+    expect(() => f.manager.join('X', f.room.code, 'not-a-token', 's4')).toThrow(
+      'session is not in this room',
+    );
+  });
+
   it('starts only when all four are ready', () => {
     const f = fourPlayers();
     f.manager.handle('s0', { type: 'start' });
@@ -133,6 +140,7 @@ describe('lobby', () => {
     f.manager.handle('s0', { type: 'swapSeat', seat: 2 });
     expect(f.room.players[0]?.name).toBe('P2');
     expect(f.room.players[2]?.name).toBe('P0');
+    expect(f.room.hostSeat).toBe(2);
   });
 
   it('host may kick a lobby player', () => {

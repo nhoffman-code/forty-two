@@ -23,6 +23,7 @@ export type ClientMessage =
   | { type: 'playTile'; tile: { a: number; b: number }; trumpCall?: Suit }
   | { type: 'nelloDoublesChoice'; mode: DoublesMode }
   | { type: 'reconnect'; token: string }
+  | { type: 'leave' }
   | { type: 'abandonHand' };
 
 export type ClientMessageType = ClientMessage['type'];
@@ -169,7 +170,9 @@ export function validateClientMessage(
       }
       return { ok: true, message: { type: 'reconnect', token: msg.token } };
     }
-    case 'abandonHand':
+    case 'leave':
+      return { ok: true, message: { type: 'leave' } };
+  case 'abandonHand':
       return { ok: true, message: { type: 'abandonHand' } };
     default:
       return { ok: false, error: `unknown message type '${type}'` };

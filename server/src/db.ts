@@ -38,6 +38,7 @@ export interface Db {
   deleteRoom(code: string): void;
   saveHandSnapshot(roomCode: string, handNumber: number, hand: GameState): void;
   saveHandResult(roomCode: string, result: HandResult): void;
+  loadMatchHistory(roomCode: string): HandResult[];
   close(): void;
 }
 
@@ -84,6 +85,10 @@ export function openDb(path: string): Db {
     'INSERT INTO match_history (room_code, hand_number, result) VALUES (?, ?, ?) ' +
       'ON CONFLICT(room_code, hand_number) DO UPDATE SET result = excluded.result',
   );
+  const selectResults = db.prepare(
+    'SELECT result FROM match_history WHERE room_code = ? ORDER BY hand_number',
+  );
+  const deleteResults = db.prepare('DELETE FROM match_history WHERE room_code = ?');
 
   return {
     saveRoom(room) {
@@ -100,12 +105,17 @@ export function openDb(path: string): Db {
     deleteRoom(code) {
       deleteRoom.run(code);
       deleteSnapshots.run(code);
+      deleteResults.run(code);
     },
     saveHandSnapshot(roomCode, handNumber, hand) {
       insertSnapshot.run(roomCode, handNumber, JSON.stringify(hand));
     },
     saveHandResult(roomCode, result) {
       insertResult.run(roomCode, result.handNumber, JSON.stringify(result));
+    },
+    loadMatchHistory(roomCode) {
+      const rows = selectResults.all(roomCode) as { result: string }[];
+      return rows.map((row) => JSON.parse(row.result) as HandResult);
     },
     close() {
       db.close();

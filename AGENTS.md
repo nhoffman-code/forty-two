@@ -118,3 +118,13 @@ matter beyond the code itself.
 - **2026-12 — the host is implicitly ready.** The lobby start control and
   server `onStart` treat `hostSeat` as ready; only the other three seats
   must ready up.
+- **2026-12 — lobby seat swaps move host identity with the host player.**
+  `hostSeat` follows the person who created the room; the numeric seat is
+  only reassigned during the lobby swap.
+- **2026-12 — stale room sessions are rejected.** A join token not belonging
+  to the requested room must not consume a free seat or create a new identity.
+- **2026-12 — Leave holds the active seat for reconnect.** It clears local
+  session state and disconnects the socket, not release the seat in the room.
+- **2026-12 — inactive-room cleanup uses 24 hours outside the lobby.** Lobbies
+  retain the 30-minute expiry rule; playing/match-over rooms expire only after
+  24 hours with no connected players.
