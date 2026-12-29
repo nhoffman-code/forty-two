@@ -148,6 +148,34 @@ describe('lobby', () => {
     f.manager.handle('s0', { type: 'kick', seat: 3 });
     expect(f.room.players[3]).toBeNull();
   });
+
+  it('a player can exit and the host seat moves to a remaining player', () => {
+    const f = fourPlayers();
+    f.manager.handle('s0', { type: 'exit' });
+    expect(f.room.players[0]).toBeNull();
+    expect(f.room.hostSeat).toBe(1);
+    expect(f.manager.getRoom(f.room.code)).toBe(f.room);
+    expect(lastState(f, 's1').hostSeat).toBe(1);
+  });
+
+  it('deletes the room when its last player exits', () => {
+    const db = memoryDb();
+    const { sender } = fakeSender();
+    const manager = new RoomManager(db, sender);
+    const { room } = manager.join('Solo', undefined, undefined, 'solo');
+    manager.handle('solo', { type: 'exit' });
+    expect(manager.getRoom(room.code)).toBeUndefined();
+    expect(db.loadRoom(room.code)).toBeNull();
+  });
+
+  it('frees an in-progress seat for another human to take', () => {
+    const f = fourPlayers();
+    startGame(f);
+    f.manager.handle('s0', { type: 'exit' });
+    expect(f.room.phase).toBe('playing');
+    expect(f.room.players[0]).toBeNull();
+    expect(f.manager.join('Replacement', f.room.code, undefined, 's4').seat).toBe(0);
+  });
 });
 
 describe('server-authoritative actions', () => {

@@ -128,3 +128,13 @@ matter beyond the code itself.
 - **2026-12 — inactive-room cleanup uses 24 hours outside the lobby.** Lobbies
   retain the 30-minute expiry rule; playing/match-over rooms expire only after
   24 hours with no connected players.
+- **2026-12 — Dev Mode uses per-tab sessions.** The password is a client-side
+  convenience gate, not security; a browser-wide flag enables Dev Mode, and
+  each tab stores its own session in `sessionStorage` so simultaneous players
+  do not overwrite one another.
+- **2026-12 — explicit Exit releases a seat; disconnect Leave does not.** The
+  typed-confirmation Exit action removes that player and frees the seat. If the
+  host exits, host identity moves to the first remaining connected player (or
+  first occupied seat if all others are disconnected); if the room is empty, it
+  is deleted. A vacant seat in an active match can be filled by another human.
+  Ordinary disconnect/reconnect continues to hold a seat.

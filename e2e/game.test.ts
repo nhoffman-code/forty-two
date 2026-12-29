@@ -180,3 +180,61 @@ test('the host can abandon a hand after a disconnect', async ({ browser }) => {
   expect(after?.matchMarks).toEqual({ us: 0, them: 0 });
   await context.close();
 });
+
+test('Dev Mode isolates four player sessions across browser tabs', async ({ browser }) => {
+  const context = await browser.newContext();
+  const pages = await fourPages(context);
+  const host = pages[0]!;
+  await host.goto('/');
+  await host.click('button.btn-devmode');
+  const devDialog = host.locator('dialog');
+  await devDialog.locator('#dev-mode-password').fill('wrong');
+  await devDialog.getByRole('button', { name: 'Enter Dev Mode' }).click();
+  await expect(devDialog.getByRole('alert')).toHaveText('That password is incorrect.');
+  await devDialog.locator('#dev-mode-password').fill('DevMode123');
+  await devDialog.getByRole('button', { name: 'Enter Dev Mode' }).click();
+  await host.waitForSelector('.dev-mode-note');
+
+  const roomCode: string[] = [];
+  const tokens: string[] = [];
+  for (const [index, page] of pages.entries()) {
+    if (index > 0) await page.goto('/');
+    await page.locator('input.join-name').fill(NAMES[index]!);
+    if (index > 0) await page.locator('input.join-code').fill(roomCode[0]!);
+    await page.getByRole('button', { name: index === 0 ? 'Create game' : 'Join game' }).click();
+    await page.waitForFunction(() => window.__t42?.joined() !== null);
+    const joined = await page.evaluate(() => window.__t42?.joined() ?? null);
+    const token = await page.evaluate(() => window.__t42?.token() ?? null);
+    expect(joined).not.toBeNull();
+    expect(token).not.toBeNull();
+    if (index === 0) roomCode.push(joined!.roomCode);
+    tokens.push(token!);
+    expect(await page.evaluate(() => localStorage.getItem('forty-two.session'))).toBeNull();
+    expect(await page.evaluate(() => sessionStorage.getItem('forty-two.session'))).not.toBeNull();
+  }
+  expect(new Set(tokens).size).toBe(4);
+  await context.close();
+});
+
+test('exiting requires typed confirmation and frees the seat', async ({ browser }) => {
+  const context = await browser.newContext();
+  const exitPage = await context.newPage();
+  await joinPage(exitPage, 'Exit Tester');
+
+  await exitPage.click('button.btn-exit');
+  const dialog = exitPage.getByRole('dialog', { name: 'Exit this game?' });
+  await expect(dialog).toBeVisible();
+  const confirmButton = dialog.getByRole('button', { name: 'Exit game' });
+  await expect(confirmButton).toBeDisabled();
+  await dialog.getByRole('button', { name: 'Stay in game' }).click();
+  expect(await exitPage.evaluate(() => window.__t42?.joined() ?? null)).not.toBeNull();
+
+  await exitPage.click('button.btn-exit');
+  await dialog.locator('#exit-game-confirmation').fill('exit');
+  await expect(confirmButton).toBeEnabled();
+  await confirmButton.click();
+  await exitPage.waitForFunction(() => window.__t42?.joined() === null);
+  expect(await exitPage.evaluate(() => window.__t42?.state() ?? null)).toBeNull();
+  expect(await exitPage.evaluate(() => localStorage.getItem('forty-two.session'))).toBeNull();
+  await context.close();
+});

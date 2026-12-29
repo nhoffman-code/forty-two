@@ -24,6 +24,7 @@ export type ClientMessage =
   | { type: 'nelloDoublesChoice'; mode: DoublesMode }
   | { type: 'reconnect'; token: string }
   | { type: 'leave' }
+  | { type: 'exit' }
   | { type: 'abandonHand' };
 
 export type ClientMessageType = ClientMessage['type'];
@@ -172,7 +173,9 @@ export function validateClientMessage(
     }
     case 'leave':
       return { ok: true, message: { type: 'leave' } };
-  case 'abandonHand':
+    case 'exit':
+      return { ok: true, message: { type: 'exit' } };
+    case 'abandonHand':
       return { ok: true, message: { type: 'abandonHand' } };
     default:
       return { ok: false, error: `unknown message type '${type}'` };

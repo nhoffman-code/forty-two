@@ -665,3 +665,111 @@ body {
     height: 50px;
   }
 }
+
+/* ------------------------------------------------------------ dev / exit */
+
+.app-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+}
+
+.dev-mode-indicator,
+.dev-mode-note {
+  color: var(--gold);
+  font-size: 13px;
+}
+
+.dev-mode-note {
+  margin: 0;
+  text-align: center;
+}
+
+.btn-devmode {
+  background: transparent;
+  color: var(--muted);
+  border-color: var(--felt-line);
+}
+
+.btn-exit {
+  background: #7a302b;
+  border-color: #a94a42;
+}
+
+.btn-exit:active {
+  background: #913a33;
+}
+
+.game-dialog {
+  width: min(100% - 32px, 380px);
+  max-height: min(80vh, 560px);
+  overflow: auto;
+  padding: 24px;
+  border: 1px solid var(--gold);
+  border-radius: 16px;
+  background: var(--felt-dark);
+  color: var(--text);
+  box-shadow: var(--shadow);
+}
+
+.game-dialog:modal {
+  overscroll-behavior: contain;
+}
+
+.game-dialog::backdrop {
+  overflow: hidden;
+  background: rgba(0, 0, 0, 0.65);
+  overscroll-behavior: contain;
+}
+
+.game-dialog form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.game-dialog h1 {
+  margin: 0;
+  color: var(--gold);
+  font-size: 26px;
+}
+
+.game-dialog p {
+  margin: 0;
+  line-height: 1.45;
+}
+
+.game-dialog label {
+  font-weight: 600;
+}
+
+.game-dialog input {
+  width: 100%;
+  min-height: 48px;
+  padding: 12px;
+  border: 1px solid var(--felt-line);
+  border-radius: 8px;
+  background: var(--felt);
+  color: var(--text);
+  font: inherit;
+  font-size: max(1rem, 1em);
+}
+
+.game-dialog input:focus-visible,
+.btn:focus-visible {
+  outline: 3px solid var(--gold);
+  outline-offset: 2px;
+}
+
+.dialog-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 4px;
+}
+
+.dialog-error {
+  color: #ffc1b8;
+}

@@ -330,6 +330,9 @@ export class RoomManager {
         case 'leave':
           this.onLeave(loc, socketId);
           break;
+        case 'exit':
+          this.onExit(loc, socketId);
+          break;
         case 'abandonHand':
           this.onAbandonHand(loc, socketId);
           break;
@@ -569,6 +572,28 @@ export class RoomManager {
 
   private onLeave(loc: { room: Room; seat: Seat }, socketId: string): void {
     this.disconnect(socketId);
+  }
+
+  private onExit(loc: { room: Room; seat: Seat }, socketId: string): void {
+    const { room, seat } = loc;
+    this.sockets.delete(socketId);
+    room.players[seat] = null;
+
+    if (room.players.every((player) => player === null)) {
+      this.rooms.delete(room.code);
+      this.db.deleteRoom(room.code);
+      return;
+    }
+
+    if (room.hostSeat === seat) {
+      const connectedHost = room.players.findIndex((player) => player !== null && player.connected);
+      const nextHost =
+        connectedHost >= 0 ? connectedHost : room.players.findIndex((player) => player !== null);
+      room.hostSeat = nextHost as Seat;
+    }
+    this.touch(room);
+    this.persist(room);
+    this.broadcast(room);
   }
 
   private onAbandonHand(loc: { room: Room; seat: Seat }, socketId: string): void {

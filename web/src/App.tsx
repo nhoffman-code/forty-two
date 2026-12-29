@@ -2,7 +2,7 @@
  * App shell: the join screen, lobby/table routing, banners, and the
  * hand/match result overlays.
  */
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { markTally, type HandResult } from '@forty-two/core';
 import { GameProvider, useGame } from './game.js';
 import { Lobby } from './components/Lobby.js';
@@ -10,11 +10,22 @@ import { Table } from './components/Table.js';
 import { Banner } from './components/Banner.js';
 
 function JoinScreen() {
-  const { join, status } = useGame();
+  const { join, status, devMode, enterDevMode, disableDevMode } = useGame();
   const [name, setName] = useState('');
   const [code, setCode] = useState('');
+  const [password, setPassword] = useState('');
+  const [passwordError, setPasswordError] = useState('');
+  const dialogRef = useRef<HTMLDialogElement>(null);
   const hashRoom = window.location.hash.match(/room=([A-Z0-9]+)/)?.[1] ?? '';
   const canJoin = name.trim().length > 0 && status !== 'connecting';
+
+  const handleDevModeSubmit = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (!enterDevMode(password)) {
+      setPasswordError('That password is incorrect.');
+    }
+  };
+
   return (
     <div className="join">
       <h1 className="join-title">Texas 42</h1>
@@ -41,6 +52,75 @@ function JoinScreen() {
       >
         {code || hashRoom ? 'Join game' : 'Create game'}
       </button>
+      {devMode ? (
+        <>
+          <p className="dev-mode-note" role="status">
+            Dev mode is on. Each browser tab keeps its own player session; open or refresh tabs
+            after enabling it.
+          </p>
+          <button type="button" className="btn btn-devmode" onClick={disableDevMode}>
+            Disable Dev Mode
+          </button>
+        </>
+      ) : (
+        <button
+          type="button"
+          className="btn btn-devmode"
+          onClick={() => {
+            setPassword('');
+            setPasswordError('');
+            dialogRef.current?.showModal();
+          }}
+        >
+          Enter Dev Mode
+        </button>
+      )}
+      <dialog
+        ref={dialogRef}
+        className="game-dialog"
+        aria-labelledby="dev-mode-title"
+        onClose={() => {
+          setPassword('');
+          setPasswordError('');
+        }}
+      >
+        <form method="dialog" onSubmit={handleDevModeSubmit}>
+          <h1 id="dev-mode-title">Enter Dev Mode</h1>
+          <p>
+            Dev Mode keeps each browser tab in a separate player session. This password is only a
+            local convenience gate, not security.
+          </p>
+          <label htmlFor="dev-mode-password">Password</label>
+          <input
+            id="dev-mode-password"
+            name="password"
+            type="password"
+            autoComplete="current-password"
+            required
+            autoFocus
+            value={password}
+            aria-describedby={passwordError ? 'dev-mode-error' : undefined}
+            aria-invalid={passwordError ? true : undefined}
+            onChange={(event) => {
+              setPassword(event.target.value);
+              setPasswordError('');
+            }}
+          />
+          {passwordError ? (
+            <p id="dev-mode-error" className="dialog-error" role="alert">
+              {passwordError}
+            </p>
+          ) : null}
+          <div className="dialog-actions">
+            <button type="button" className="btn" onClick={() => dialogRef.current?.close()}>
+              Cancel
+            </button>
+            <button type="submit" className="btn btn-join">
+              Enter Dev Mode
+            </button>
+          </div>
+        </form>
+      </dialog>
     </div>
   );
 }
@@ -65,8 +145,23 @@ function HandOverlay({ result }: { result: HandResult }) {
 }
 
 function App() {
-  const { view, status, error, handResult, matchResult, send, leave, clearError } = useGame();
+  const { view, status, error, handResult, matchResult, send, exit, devMode, clearError } =
+    useGame();
   const [showHand, setShowHand] = useState(false);
+  const [exitText, setExitText] = useState('');
+  const exitDialogRef = useRef<HTMLDialogElement>(null);
+
+  const openExitDialog = () => {
+    setExitText('');
+    exitDialogRef.current?.showModal();
+  };
+
+  const confirmExit = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (exitText !== 'EXIT') return;
+    exitDialogRef.current?.close();
+    exit();
+  };
 
   // Flash the hand result briefly, then let the auto-dealt next hand show.
   useEffect(() => {
@@ -96,6 +191,14 @@ function App() {
   const inGame = view.inHand;
   return (
     <div className="app">
+      {matchResult === null ? (
+        <div className="app-actions">
+          {devMode ? <span className="dev-mode-indicator">Dev mode · tab-isolated</span> : null}
+          <button type="button" className="btn btn-exit" onClick={openExitDialog}>
+            Exit game
+          </button>
+        </div>
+      ) : null}
       <Banner
         view={view}
         status={status}
@@ -126,13 +229,51 @@ function App() {
                   New match
                 </button>
               ) : null}
-              <button type="button" className="btn" onClick={leave}>
-                Leave
+              <button type="button" className="btn btn-exit" onClick={openExitDialog}>
+                Exit game
               </button>
             </div>
           </div>
         </div>
       ) : null}
+      <dialog
+        ref={exitDialogRef}
+        className="game-dialog"
+        aria-labelledby="exit-game-title"
+        aria-describedby="exit-game-instructions"
+        onClose={() => setExitText('')}
+      >
+        <form method="dialog" onSubmit={confirmExit}>
+          <h1 id="exit-game-title">Exit this game?</h1>
+          <p id="exit-game-instructions">
+            You will leave this room and give up your seat. Type EXIT to confirm.
+          </p>
+          <label htmlFor="exit-game-confirmation">Type EXIT to confirm</label>
+          <input
+            id="exit-game-confirmation"
+            name="confirmation"
+            type="text"
+            autoCapitalize="characters"
+            autoComplete="off"
+            required
+            value={exitText}
+            onChange={(event) => setExitText(event.target.value.toUpperCase())}
+          />
+          <div className="dialog-actions">
+            <button
+              type="button"
+              className="btn"
+              autoFocus
+              onClick={() => exitDialogRef.current?.close()}
+            >
+              Stay in game
+            </button>
+            <button type="submit" className="btn btn-exit" disabled={exitText !== 'EXIT'}>
+              Exit game
+            </button>
+          </div>
+        </form>
+      </dialog>
     </div>
   );
 }

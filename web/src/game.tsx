@@ -17,6 +17,12 @@ import type { CompletedTrick, HandResult, PlayerView, Seat, Team } from '@forty-
 import type { ClientMessage, ServerMessage } from '@forty-two/core';
 
 const STORAGE_KEY = 'forty-two.session';
+const DEV_MODE_KEY = 'forty-two.dev-mode';
+const DEV_MODE_PASSWORD = 'DevMode123';
+
+function isDevModeEnabled(): boolean {
+  return localStorage.getItem(DEV_MODE_KEY) === 'true';
+}
 
 interface StoredSession {
   roomCode: string;
@@ -24,9 +30,10 @@ interface StoredSession {
   name: string;
 }
 
-function loadSession(): StoredSession | null {
+function loadSession(devMode: boolean): StoredSession | null {
+  const storage = devMode ? sessionStorage : localStorage;
   try {
-    const raw = localStorage.getItem(STORAGE_KEY);
+    const raw = storage.getItem(STORAGE_KEY);
     if (raw === null) return null;
     const value: unknown = JSON.parse(raw);
     if (typeof value !== 'object' || value === null) return null;
@@ -38,19 +45,20 @@ function loadSession(): StoredSession | null {
       session.token.length === 0 ||
       typeof session.name !== 'string'
     ) {
-      localStorage.removeItem(STORAGE_KEY);
+      storage.removeItem(STORAGE_KEY);
       return null;
     }
     return { roomCode: session.roomCode, token: session.token, name: session.name };
   } catch {
-    localStorage.removeItem(STORAGE_KEY);
+    storage.removeItem(STORAGE_KEY);
     return null;
   }
 }
 
-function saveSession(session: StoredSession | null): void {
-  if (session === null) localStorage.removeItem(STORAGE_KEY);
-  else localStorage.setItem(STORAGE_KEY, JSON.stringify(session));
+function saveSession(session: StoredSession | null, devMode: boolean): void {
+  const storage = devMode ? sessionStorage : localStorage;
+  if (session === null) storage.removeItem(STORAGE_KEY);
+  else storage.setItem(STORAGE_KEY, JSON.stringify(session));
 }
 
 export type Status = 'idle' | 'connecting' | 'connected' | 'disconnected';
@@ -80,7 +88,10 @@ export interface GameContextValue {
   handResult: HandResult | null;
   matchResult: { winner: Team; marks: { us: number; them: number } } | null;
   join: (name: string, roomCode?: string) => void;
-  leave: () => void;
+  exit: () => void;
+  enterDevMode: (password: string) => boolean;
+  disableDevMode: () => void;
+  devMode: boolean;
   send: (msg: ClientMessage) => void;
   clearError: () => void;
 }
@@ -95,7 +106,8 @@ export function useGame(): GameContextValue {
 
 export function GameProvider({ children }: { children: ReactNode }): JSX.Element {
   const socketRef = useRef<Socket | null>(null);
-  const sessionRef = useRef<StoredSession | null>(loadSession());
+  const [devMode] = useState(isDevModeEnabled);
+  const sessionRef = useRef<StoredSession | null>(loadSession(devMode));
   const [view, setView] = useState<PlayerView | null>(null);
   const [joined, setJoined] = useState<{ seat: Seat; roomCode: string } | null>(null);
   const [status, setStatus] = useState<Status>('idle');
@@ -122,9 +134,9 @@ export function GameProvider({ children }: { children: ReactNode }): JSX.Element
     [send],
   );
 
-  const leave = useCallback(() => {
-    send({ type: 'leave' });
-    saveSession(null);
+  const exit = useCallback(() => {
+    send({ type: 'exit' });
+    saveSession(null, devMode);
     sessionRef.current = null;
     setView(null);
     setJoined(null);
@@ -132,7 +144,39 @@ export function GameProvider({ children }: { children: ReactNode }): JSX.Element
     setTrick(null);
     setHandResult(null);
     setMatchResult(null);
-  }, [send]);
+  }, [devMode, send]);
+
+  const enterDevMode = useCallback((password: string): boolean => {
+    if (password !== DEV_MODE_PASSWORD) return false;
+    if (sessionRef.current !== null) {
+      saveSession(sessionRef.current, true);
+      const stored = localStorage.getItem(STORAGE_KEY);
+      if (stored !== null) {
+        try {
+          const parsed: unknown = JSON.parse(stored);
+          if (
+            typeof parsed === 'object' &&
+            parsed !== null &&
+            'token' in parsed &&
+            parsed.token === sessionRef.current.token
+          ) {
+            localStorage.removeItem(STORAGE_KEY);
+          }
+        } catch {
+          localStorage.removeItem(STORAGE_KEY);
+        }
+      }
+    }
+    localStorage.setItem(DEV_MODE_KEY, 'true');
+    window.location.reload();
+    return true;
+  }, []);
+
+  const disableDevMode = useCallback(() => {
+    sessionStorage.removeItem(STORAGE_KEY);
+    localStorage.removeItem(DEV_MODE_KEY);
+    window.location.reload();
+  }, []);
 
   const clearError = useCallback(() => setError(null), []);
 
@@ -161,7 +205,7 @@ export function GameProvider({ children }: { children: ReactNode }): JSX.Element
             name: sessionRef.current?.name ?? '',
           };
           sessionRef.current = session;
-          saveSession(session);
+          saveSession(session, devMode);
           setError(null);
           break;
         }
@@ -187,7 +231,7 @@ export function GameProvider({ children }: { children: ReactNode }): JSX.Element
       socket.disconnect();
       socketRef.current = null;
     };
-  }, []);
+  }, [devMode]);
 
   // Keep the stored name in sync so a resume can re-identify the player.
   useEffect(() => {
@@ -195,10 +239,10 @@ export function GameProvider({ children }: { children: ReactNode }): JSX.Element
       const name = view.names[view.seat] ?? '';
       if (name.length > 0 && sessionRef.current.name !== name) {
         sessionRef.current = { ...sessionRef.current, name };
-        saveSession(sessionRef.current);
+        saveSession(sessionRef.current, devMode);
       }
     }
-  }, [view]);
+  }, [devMode, view]);
 
   // Expose the test hook for E2E.
   useEffect(() => {
@@ -224,11 +268,29 @@ export function GameProvider({ children }: { children: ReactNode }): JSX.Element
       handResult,
       matchResult,
       join,
-      leave,
+      exit,
+      enterDevMode,
+      disableDevMode,
+      devMode,
       send,
       clearError,
     }),
-    [view, joined, status, error, trick, handResult, matchResult, join, leave, send, clearError],
+    [
+      view,
+      joined,
+      status,
+      error,
+      trick,
+      handResult,
+      matchResult,
+      join,
+      exit,
+      enterDevMode,
+      disableDevMode,
+      devMode,
+      send,
+      clearError,
+    ],
   );
 
   return <GameContext.Provider value={value}>{children}</GameContext.Provider>;
