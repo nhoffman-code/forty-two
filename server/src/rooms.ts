@@ -240,6 +240,7 @@ export class RoomManager {
       connected: room.players.map((p) => p?.connected ?? false),
       ready: room.players.map((p) => p?.ready ?? false),
       hostSeat: room.hostSeat,
+      allPassMode: room.settings.allPassMode,
     };
   }
 

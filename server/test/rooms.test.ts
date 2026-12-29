@@ -133,6 +133,9 @@ describe('lobby', () => {
     expect(f.room.settings.allPassMode).toBe('thrown-in');
     f.manager.handle('s0', { type: 'setSettings', allPassMode: 'left-on' });
     expect(f.room.settings.allPassMode).toBe('left-on');
+    for (const socketId of ['s0', 's1', 's2', 's3']) {
+      expect(lastState(f, socketId).allPassMode).toBe('left-on');
+    }
   });
 
   it('host may swap seats in the lobby', () => {

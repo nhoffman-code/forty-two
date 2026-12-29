@@ -50,6 +50,7 @@ describe('§12 table customs', () => {
       connected: [true, true, true, true],
       ready: [true, true, true, true],
       hostSeat: 0,
+      allPassMode: 'thrown-in',
     });
     expect(view.completedTricks).toHaveLength(3);
     expect(view.completedTricks[0]!.plays[0]!.tile).toEqual(t('6-6'));
@@ -64,6 +65,7 @@ describe('§12 table customs', () => {
       connected: [true, true, true, true],
       ready: [true, true, true, true],
       hostSeat: 0,
+      allPassMode: 'thrown-in',
     });
     expect(view.stackedTricks).toBe(true);
     // The underlying data still preserves order; the client renders a stack.
@@ -78,6 +80,7 @@ describe('§12 table customs', () => {
       connected: [true, true, true, true],
       ready: [true, true, true, true],
       hostSeat: 0,
+      allPassMode: 'thrown-in',
     });
     expect(view.stackedTricks).toBe(false);
   });

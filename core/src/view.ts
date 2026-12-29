@@ -84,6 +84,7 @@ export interface ViewMeta {
   connected: readonly boolean[];
   ready: readonly boolean[];
   hostSeat: Seat;
+  allPassMode: 'thrown-in' | 'left-on';
 }
 
 /** Build the view for one seat. `match` may be null while in the lobby. */
@@ -100,7 +101,7 @@ export function projectView(
     connected: meta.connected,
     ready: meta.ready,
     hostSeat: meta.hostSeat,
-    allPassMode: match?.settings.allPassMode ?? 'thrown-in',
+    allPassMode: match?.settings.allPassMode ?? meta.allPassMode,
     handNumber: state?.handNumber ?? match?.handNumber ?? 1,
     phase: state?.phase ?? 'bidding',
     dealer: state?.dealer ?? match?.dealer ?? 0,
