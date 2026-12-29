@@ -86,10 +86,7 @@ function JoinScreen() {
       >
         <form method="dialog" onSubmit={handleDevModeSubmit}>
           <h1 id="dev-mode-title">Enter Dev Mode</h1>
-          <p>
-            Dev Mode keeps each browser tab in a separate player session. This password is only a
-            local convenience gate, not security.
-          </p>
+          <p>Dev Mode keeps each browser tab in a separate player session.</p>
           <label htmlFor="dev-mode-password">Password</label>
           <input
             id="dev-mode-password"
