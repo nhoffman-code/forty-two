@@ -30,25 +30,63 @@ it there rather than guessing.
 - `web/` — React + Vite client. Lobby UI, table UI (dominoes as CSS pips),
   bidding / trump-call / Nello / scoring flow UIs. Mobile-first.
 - `e2e/` — Playwright scenarios (full hand, Nello, all-pass, disconnect,
-  abandoned hand).
-- `deploy/` — Caddyfile, systemd unit, deploy script for the VPS.
+  abandoned hand). Drives the real UI through a `window.__t42` test hook
+  (`state` / `joined` / `send` / `error` / `token`); each page clears
+  localStorage on load, and disconnect/resume reads the seat token from the
+  hook (the page's in-memory session), not context-shared storage. The E2E
+  server runs on :3099.
+- `deploy/` — `setup-vps.sh` (one-shot VPS install), Caddyfile, systemd
+  unit, and `deploy.sh` (redeploy) for the VPS.
 
 ## Run / test / lint commands
 
 ```bash
 npm install            # install all workspaces
-npm run dev            # server on :3001 + Vite dev server with proxy
-npm run build          # build core, server, web
-npm run typecheck      # tsc --noEmit in every workspace
+npm run dev            # build core, then server :3001 + Vite dev proxy
+npm run build          # build core, server, web (in that order)
+npm run typecheck      # build core, then tsc in every workspace
 npm run lint           # eslint
 npm run format         # prettier --write
-npm test               # vitest (core rules tests, server tests, soak)
-npm run test:e2e       # playwright (starts its own server on :3101)
+npm test               # build core, then vitest (rules, server, web, soak)
+npm run test:e2e       # playwright (builds core+web; server on :3099)
 npm run ci             # typecheck + lint + test (what CI runs)
 ```
 
 Single test file: `npx vitest run core/test/bidding.test.ts`.
 Single test by name: `npx vitest run -t "§5"`.
+
+## Build & workspace resolution
+
+`core/package.json` resolves `@forty-two/core` to the **built `dist/`**, not
+`src/`. This is load-bearing: production runs plain `node` on the compiled
+server, and Node's type-stripping cannot execute core's `.ts` source — its
+`./types.js` imports do not resolve inside `src/`. tsx and vitest _can_ run
+the source, which is exactly why the test suite stayed green while the
+production server crash-looped with `ERR_MODULE_NOT_FOUND`.
+
+Keep these intact:
+
+- `npm run build` order is core → server → web.
+- `dev`, `test`, `typecheck`, and the Playwright `webServer` all build core
+  first (`npm run build -w core && …`).
+- Do **not** point core's `main` / `exports` / `types` back at `src/`.
+
+## Deployment
+
+Live at **https://nathanhoffman.fyi** — Caddy (auto-TLS) reverse-proxies to
+`localhost:3001`. Repo: **github.com/nhoffman-code/forty-two** (public).
+VPS: Ubuntu 24.04; the app lives at `/opt/forty-two` running as user
+`fortytwo`, SQLite at `/var/lib/forty-two`, supervised by the `forty-two`
+systemd unit.
+
+- **Fresh server:** `sudo bash deploy/setup-vps.sh` — installs Node 24,
+  Caddy, and ufw (80/443), clones the repo, builds, enables the service,
+  and configures Caddy for the domain. Idempotent / re-runnable. Point the
+  domain's A record at the VPS first so Caddy can issue TLS.
+- **Redeploy after a change:**
+  `sudo -u fortytwo bash -c 'cd /opt/forty-two && git pull && npm run build'`
+  then `sudo systemctl restart forty-two`.
+- **Health:** `curl -fsS https://nathanhoffman.fyi/healthz`.
 
 ## Coding conventions
 
@@ -71,3 +109,12 @@ Rule clarifications and variant decisions are appended to
 `GAME_RULES.md` → `## Decisions`. Implementation-level decisions (stack
 choices, protocol shape) live in this file under the same heading when they
 matter beyond the code itself.
+
+- **2026-12 — `core` resolves to its built `dist`, not `src`.** Production
+  runs the compiled server under plain node, so `@forty-two/core` must point
+  at built output; `dev`/`test`/`typecheck`/E2E build core first. Pointing
+  it back at `src` crash-loops the production server (see "Build & workspace
+  resolution").
+- **2026-12 — the host is implicitly ready.** The lobby start control and
+  server `onStart` treat `hostSeat` as ready; only the other three seats
+  must ready up.
