@@ -7,6 +7,7 @@ import { describe, expect, it } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { Domino } from '../src/components/Domino.js';
 import { ScoreBoard } from '../src/components/ScoreBoard.js';
+import { MarkTally } from '../src/components/MarkTally.js';
 import { TrickArea } from '../src/components/TrickArea.js';
 import { Hand } from '../src/components/Hand.js';
 import { TrickPile } from '../src/components/TrickPile.js';
@@ -85,6 +86,20 @@ describe('Domino', () => {
   });
 });
 
+describe('MarkTally', () => {
+  it('reveals only the first stroke of A for one mark', () => {
+    const html = renderToStaticMarkup(<MarkTally marks={1} />);
+    expect(html).toContain('aria-label="1 mark"');
+    expect([...html.matchAll(/<line\b/g)]).toHaveLength(1);
+  });
+
+  it('spells ALL with seven tally strokes at seven marks', () => {
+    const html = renderToStaticMarkup(<MarkTally marks={7} />);
+    expect(html).toContain('aria-label="7 marks"');
+    expect([...html.matchAll(/<line\b/g)]).toHaveLength(7);
+  });
+});
+
 describe('ScoreBoard', () => {
   it('marks score milestones and contract changes for brief entrances', () => {
     const html = renderToStaticMarkup(<ScoreBoard view={mockView()} />);
@@ -94,7 +109,7 @@ describe('ScoreBoard', () => {
 
   it('shows marks tallied to spell ALL and the current contract', () => {
     const html = renderToStaticMarkup(<ScoreBoard view={mockView()} />);
-    expect(html).toContain('ALL'); // us has 3 marks
+    expect(html).toContain('aria-label="3 marks"'); // us has 3 marks
     expect(html).toContain('Bid 35');
     expect(html).toContain('Ann &amp; Cid'); // us partnership
     expect(html).toContain('Bob &amp; Dee'); // them partnership

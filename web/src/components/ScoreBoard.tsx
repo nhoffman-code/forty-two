@@ -2,7 +2,8 @@
  * The scoring board (§ flow UIs): marks tallied to spell "ALL", the current
  * contract, tricks and points per side, and whose turn it is.
  */
-import { markTally, type PlayerView } from '@forty-two/core';
+import { type PlayerView } from '@forty-two/core';
+import { MarkTally } from './MarkTally.js';
 
 function teamLabel(view: PlayerView, team: 'us' | 'them'): string {
   const seats = team === 'us' ? [0, 2] : [1, 3];
@@ -29,7 +30,7 @@ export function ScoreBoard({ view }: { view: PlayerView }) {
             className="score-marks score-milestone"
             title={`${view.matchMarks.us} marks`}
           >
-            {markTally(view.matchMarks.us) || '—'}
+            {view.matchMarks.us > 0 ? <MarkTally marks={view.matchMarks.us} /> : '—'}
           </span>
           <span className="score-points">
             {view.tricksUs} trk · {view.pointsUs} pts
@@ -64,7 +65,7 @@ export function ScoreBoard({ view }: { view: PlayerView }) {
             className="score-marks score-milestone"
             title={`${view.matchMarks.them} marks`}
           >
-            {markTally(view.matchMarks.them) || '—'}
+            {view.matchMarks.them > 0 ? <MarkTally marks={view.matchMarks.them} /> : '—'}
           </span>
           <span className="score-points">
             {view.tricksThem} trk · {view.pointsThem} pts

@@ -295,7 +295,27 @@ body {
   font-size: 22px;
   font-weight: 800;
   color: var(--gold);
-  letter-spacing: 2px;
+}
+
+.mark-tally line {
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+}
+
+.score-marks .mark-tally {
+  display: block;
+  height: 1em;
+  width: auto;
+  overflow: visible;
+}
+
+.match-mark-tally {
+  display: inline-block;
+  height: 0.8em;
+  width: auto;
+  overflow: visible;
+  vertical-align: -0.05em;
 }
 
 .score-points {

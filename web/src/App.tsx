@@ -3,11 +3,12 @@
  * hand/match result overlays.
  */
 import { useEffect, useRef, useState, type FormEvent } from 'react';
-import { markTally, type HandResult } from '@forty-two/core';
+import { type HandResult } from '@forty-two/core';
 import { GameProvider, useGame } from './game.js';
 import { Lobby } from './components/Lobby.js';
 import { Table } from './components/Table.js';
 import { Banner } from './components/Banner.js';
+import { MarkTally } from './components/MarkTally.js';
 
 function JoinScreen() {
   const { join, status, devMode, enterDevMode, disableDevMode } = useGame();
@@ -124,14 +125,21 @@ function JoinScreen() {
 
 function HandOverlay({ result }: { result: HandResult }) {
   const title = result.thrownIn ? 'Thrown in' : result.made ? 'Made' : 'Set';
-  const detail = result.thrownIn
-    ? 'No contract — the deal passes.'
-    : `${result.marksTo === 'us' ? 'Us' : 'Them'} score ${result.marks} mark${result.marks === 1 ? '' : 's'} (${markTally(result.marks)}).`;
   return (
     <div className="overlay overlay-hand">
       <div className="overlay-card">
         <div className="overlay-title">{title}</div>
-        <div className="overlay-detail">{detail}</div>
+        <div className="overlay-detail">
+          {result.thrownIn ? (
+            'No contract — the deal passes.'
+          ) : (
+            <>
+              {result.marksTo === 'us' ? 'Us' : 'Them'} score {result.marks} mark
+              {result.marks === 1 ? '' : 's'} (
+              <MarkTally marks={result.marks} className="match-mark-tally" />).
+            </>
+          )}
+        </div>
         <div className="overlay-score">
           Us {result.tricksUs} trk / {result.pointsUs} pts · Them {result.tricksThem} trk /{' '}
           {result.pointsThem} pts
@@ -210,11 +218,24 @@ function App() {
           <div className="overlay-card">
             <div className="overlay-title">
               {matchResult.winner === 'us' ? 'Us win' : 'Them win'}{' '}
-              {markTally(matchResult.marks[matchResult.winner])}
+              <MarkTally
+                marks={matchResult.marks[matchResult.winner]}
+                className="match-mark-tally"
+              />
             </div>
             <div className="overlay-detail">
-              Final marks — Us {markTally(matchResult.marks.us) || '0'} · Them{' '}
-              {markTally(matchResult.marks.them) || '0'}
+              Final marks — Us{' '}
+              {matchResult.marks.us > 0 ? (
+                <MarkTally marks={matchResult.marks.us} className="match-mark-tally" />
+              ) : (
+                '0'
+              )}{' '}
+              · Them{' '}
+              {matchResult.marks.them > 0 ? (
+                <MarkTally marks={matchResult.marks.them} className="match-mark-tally" />
+              ) : (
+                '0'
+              )}
             </div>
             <div className="overlay-actions">
               {view.seat === view.hostSeat ? (
