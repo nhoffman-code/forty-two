@@ -15,6 +15,18 @@ import { TrumpPicker } from '../src/components/TrumpPicker.js';
 import { NelloPanel } from '../src/components/NelloPanel.js';
 import { mockView } from './mockView.js';
 
+function pipPattern(html: string, halfIndex: number): boolean[] {
+  const half =
+    [
+      ...html.matchAll(
+        /<span class="domino-half">((?:<span class="pip(?: on)?"><\/span>){9})<\/span>/g,
+      ),
+    ][halfIndex]?.[1] ?? '';
+  return [...half.matchAll(/<span class="(pip(?: on)?)"><\/span>/g)].map(
+    ([, className]) => className === 'pip on',
+  );
+}
+
 describe('Domino', () => {
   it('renders both halves with the right pip counts', () => {
     const html = renderToStaticMarkup(<Domino tile={{ a: 6, b: 3 }} />);
@@ -22,6 +34,34 @@ describe('Domino', () => {
     const on = (html.match(/pip on/g) ?? []).length;
     expect(on).toBe(9); // 6 + 3
     expect(html).toContain('domino');
+  });
+
+  it('orients six pips with the domino', () => {
+    const horizontal = renderToStaticMarkup(<Domino tile={{ a: 6, b: 6 }} orientation="h" />);
+    const vertical = renderToStaticMarkup(<Domino tile={{ a: 6, b: 6 }} orientation="v" />);
+
+    expect(pipPattern(horizontal, 0)).toEqual([
+      true,
+      true,
+      true,
+      false,
+      false,
+      false,
+      true,
+      true,
+      true,
+    ]);
+    expect(pipPattern(vertical, 0)).toEqual([
+      true,
+      false,
+      true,
+      true,
+      false,
+      true,
+      true,
+      false,
+      true,
+    ]);
   });
 
   it('marks doubles with the double frame', () => {
@@ -46,6 +86,12 @@ describe('Domino', () => {
 });
 
 describe('ScoreBoard', () => {
+  it('marks score milestones and contract changes for brief entrances', () => {
+    const html = renderToStaticMarkup(<ScoreBoard view={mockView()} />);
+    expect(html).toContain('class="score-marks score-milestone"');
+    expect(html).toContain('class="score-contract score-transition"');
+  });
+
   it('shows marks tallied to spell ALL and the current contract', () => {
     const html = renderToStaticMarkup(<ScoreBoard view={mockView()} />);
     expect(html).toContain('ALL'); // us has 3 marks
@@ -53,6 +99,31 @@ describe('ScoreBoard', () => {
     expect(html).toContain('Ann &amp; Cid'); // us partnership
     expect(html).toContain('Bob &amp; Dee'); // them partnership
     expect(html).toContain('Trump: 6');
+  });
+
+  it('shows each seat’s bid, passed, or waiting status during bidding', () => {
+    const view = mockView({
+      phase: 'bidding',
+      bidTurn: 2,
+      bids: [{ value: 30, nello: false }, 'pass', null, { value: 42, nello: true }],
+    });
+    const html = renderToStaticMarkup(<ScoreBoard view={view} />);
+    expect(html).toContain('Ann');
+    expect(html).toContain('Bid 30');
+    expect(html).toContain('Passed');
+    expect(html).toContain('Waiting');
+    expect(html).toContain('Nello · 42');
+    expect(html).toContain('aria-current="step"');
+  });
+
+  it('keeps the winning bid under the declarer’s name through the hand', () => {
+    const view = mockView({ phase: 'playing' });
+    const html = renderToStaticMarkup(<ScoreBoard view={view} />);
+    expect(html).toContain('Bob</span><span class="bid-summary-value">Bid 35');
+
+    const handOver = mockView({ phase: 'hand-over' });
+    const handOverHtml = renderToStaticMarkup(<ScoreBoard view={handOver} />);
+    expect(handOverHtml).toContain('Bob</span><span class="bid-summary-value">Bid 35');
   });
 
   it('shows the Nello contract when bid', () => {

@@ -25,7 +25,7 @@ export function TrickPile({ view }: { view: PlayerView }) {
     if (last === undefined) return <div className="trick-pile trick-pile-empty" />;
     return (
       <div className="trick-pile trick-pile-stacked" title={`${tricks.length} tricks stacked`}>
-        <TrickMini trick={last} />
+        <TrickMini key={tricks.length} trick={last} />
         <span className="trick-stack-count">×{tricks.length}</span>
       </div>
     );

@@ -12,15 +12,17 @@ const PIPS: readonly number[][] = [
   [0, 4, 8], // 3
   [0, 2, 6, 8], // 4
   [0, 2, 4, 6, 8], // 5
-  [0, 2, 3, 5, 6, 8], // 6
+  [0, 2, 3, 5, 6, 8], // 6 — two vertical columns
 ];
+const HORIZONTAL_SIX_PIPS = [0, 1, 2, 6, 7, 8];
 
-function Half({ value }: { value: number }) {
+function Half({ value, orientation }: { value: number; orientation: 'h' | 'v' }) {
   const cells = Array.from({ length: 9 }, (_, i) => i);
+  const pips = value === 6 && orientation === 'h' ? HORIZONTAL_SIX_PIPS : (PIPS[value] ?? []);
   return (
     <span className="domino-half">
       {cells.map((i) => (
-        <span key={i} className={(PIPS[value] ?? []).includes(i) ? 'pip on' : 'pip'} />
+        <span key={i} className={pips.includes(i) ? 'pip on' : 'pip'} />
       ))}
     </span>
   );
@@ -74,9 +76,9 @@ export function Domino({
         <span className="domino-back" />
       ) : (
         <>
-          <Half value={tile.a} />
+          <Half value={tile.a} orientation={orientation} />
           <span className="domino-divider" />
-          <Half value={tile.b} />
+          <Half value={tile.b} orientation={orientation} />
         </>
       )}
     </button>

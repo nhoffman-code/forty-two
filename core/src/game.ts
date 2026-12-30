@@ -32,7 +32,7 @@ import {
 } from './bid.js';
 import { countPoints } from './counts.js';
 import { belongsTo, ledSuit, trickWinner, legalTrumpCalls, type SuitContext } from './suits.js';
-import { tileKey } from './deck.js';
+import { isDouble, tileKey } from './deck.js';
 
 /** Thrown when an action is illegal (§11). The server turns these into
  * `error` messages; the state is never mutated by a rejected action. */
@@ -87,6 +87,19 @@ function ctxOf(state: GameState): SuitContext {
     trump: state.trumpCall,
     doublesOwn: state.contract?.doublesMode === 'own',
   };
+}
+
+/**
+ * Tiles that satisfy the follow rule for a led suit (§7). The extra doubles
+ * restrictions apply only when doubles themselves are trump; pip-trump hands
+ * follow the ordinary led suit, including a pip suit led by its double.
+ */
+function tilesFollowingLedSuit(hand: readonly Tile[], suit: Suit, ctx: SuitContext): Tile[] {
+  if (ctx.trump === 'doubles') {
+    if (suit === 'doubles') return hand.filter(isDouble);
+    return hand.filter((tile) => !isDouble(tile) && belongsTo(tile, suit, ctx));
+  }
+  return hand.filter((tile) => belongsTo(tile, suit, ctx));
 }
 
 function trickSize(state: GameState): number {
@@ -237,7 +250,7 @@ export function legalTiles(state: GameState, seat: Seat): Tile[] {
   const lead = state.currentTrick[0];
   if (lead === undefined) return hand.slice();
   const suit = ledSuit(lead.tile, ctx);
-  const followers = hand.filter((tile) => belongsTo(tile, suit, ctx));
+  const followers = tilesFollowingLedSuit(hand, suit, ctx);
   return followers.length > 0 ? followers : hand.slice();
 }
 
@@ -284,7 +297,7 @@ export function applyPlay(state: GameState, seat: Seat, tile: Tile, trumpCall?: 
       throw new IllegalMoveError('no trick in progress');
     }
     const led = ledSuit(lead.tile, ctx);
-    const followers = hand.filter((t) => belongsTo(t, led, ctx));
+    const followers = tilesFollowingLedSuit(hand, led, ctx);
     if (followers.length > 0 && !followers.some((t) => tileKey(t) === tileKey(tile))) {
       throw new IllegalMoveError('you must follow the suit led');
     }

@@ -83,6 +83,42 @@ describe('§7 playing the hand', () => {
     expect(state.completedTricks[0]!.winner).toBe(0);
   });
 
+  it('§7 a 3-3 lead with threes trump requires a three, but not doubles-only restrictions', () => {
+    const state = playingState([[t('3-3')], [t('6-3'), t('1-1')], [], []], {
+      declarer: 0,
+      contract: {
+        bid: 35,
+        nello: false,
+        marks: 1,
+        declarer: 0,
+        trumpCall: null,
+        doublesMode: null,
+      },
+    });
+
+    applyPlay(state, 0, t('3-3'), 3);
+    expect(legalTiles(state, 1)).toEqual([t('6-3')]);
+    expect(() => applyPlay(state, 1, t('1-1'))).toThrow(IllegalMoveError);
+  });
+
+  it('§7 with no threes after a 3-3 threes-trump lead, a player may play 1-1', () => {
+    const state = playingState([[t('3-3')], [t('1-1')], [], []], {
+      declarer: 0,
+      contract: {
+        bid: 35,
+        nello: false,
+        marks: 1,
+        declarer: 0,
+        trumpCall: null,
+        doublesMode: null,
+      },
+    });
+
+    applyPlay(state, 0, t('3-3'), 3);
+    expect(legalTiles(state, 1)).toEqual([t('1-1')]);
+    expect(() => applyPlay(state, 1, t('1-1'))).not.toThrow();
+  });
+
   it('§7 every player must follow the suit led if they hold a tile of that suit', () => {
     const state = trickState();
     applyPlay(state, 0, t('6-6'), 6); // sixes led
