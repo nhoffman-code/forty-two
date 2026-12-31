@@ -9,14 +9,23 @@ function key(tile: Tile): string {
   return `${tile.a}-${tile.b}`;
 }
 
-export function Hand({ view, onPlay }: { view: PlayerView; onPlay: (tile: Tile) => void }) {
+export function Hand({
+  view,
+  onPlay,
+  canLeadWithTrump = false,
+}: {
+  view: PlayerView;
+  onPlay: (tile: Tile) => void;
+  canLeadWithTrump?: boolean;
+}) {
   const myTurn = view.turn === view.seat && view.phase === 'playing';
   const legalKeys = new Set(view.legalTiles.map(key));
   const hand = view.yourHand;
   return (
     <div className="hand">
       {hand.map((tile) => {
-        const legal = myTurn && legalKeys.has(key(tile));
+        const legal =
+          myTurn && legalKeys.has(key(tile)) && (!view.mustCallTrump || canLeadWithTrump);
         return (
           <Domino
             key={key(tile)}

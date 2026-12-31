@@ -191,6 +191,19 @@ describe('Hand', () => {
     const html = renderToStaticMarkup(<Hand view={view} onPlay={() => {}} />);
     expect((html.match(/domino-legal/g) ?? []).length).toBe(0);
   });
+
+  it('waits for a trump choice before enabling the opening lead', () => {
+    const view = mockView({
+      turn: 0,
+      mustCallTrump: true,
+      legalTiles: [{ a: 6, b: 6 }],
+    });
+    const waiting = renderToStaticMarkup(<Hand view={view} onPlay={() => {}} />);
+    expect(waiting).not.toContain('domino-legal');
+
+    const ready = renderToStaticMarkup(<Hand view={view} onPlay={() => {}} canLeadWithTrump />);
+    expect(ready).toContain('domino-legal');
+  });
 });
 
 describe('TrickPile', () => {
@@ -285,13 +298,29 @@ describe('BidPanel', () => {
 
 describe('TrumpPicker', () => {
   it('offers the eight calls only when the declarer must call', () => {
-    const view = mockView({ mustCallTrump: true, phase: 'playing', turn: 1, declarer: 1 });
-    const html = renderToStaticMarkup(<TrumpPicker view={view} onCall={() => {}} />);
-    expect(html).toContain('Call trumps');
+    const view = mockView({ mustCallTrump: true, phase: 'playing', turn: 0, declarer: 0 });
+    const html = renderToStaticMarkup(
+      <TrumpPicker view={view} selectedSuit={null} onSelect={() => {}} />,
+    );
+    expect(html).toContain('Choose trumps and your opening lead');
+    expect(html).toContain('Choose a trump suit');
     expect((html.match(/trump-btn/g) ?? []).length).toBe(8); // 7 pips + doubles
+    expect((html.match(/<button\b/g) ?? []).length).toBe(8); // pip art is not nested interactive UI
     // Not required → no picker.
     const no = mockView({ mustCallTrump: false });
-    expect(renderToStaticMarkup(<TrumpPicker view={no} onCall={() => {}} />)).toBe('');
+    expect(
+      renderToStaticMarkup(<TrumpPicker view={no} selectedSuit={null} onSelect={() => {}} />),
+    ).toBe('');
+  });
+
+  it('marks the selected call and explains the next step', () => {
+    const view = mockView({ mustCallTrump: true, phase: 'playing', turn: 0, declarer: 0 });
+    const html = renderToStaticMarkup(
+      <TrumpPicker view={view} selectedSuit={6} onSelect={() => {}} />,
+    );
+    expect(html).toContain('6s selected');
+    expect(html).toContain('aria-pressed="true"');
+    expect(html).toContain('trump-btn-selected');
   });
 });
 

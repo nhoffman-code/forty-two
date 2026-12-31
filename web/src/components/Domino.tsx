@@ -38,6 +38,8 @@ export interface DominoProps {
   played?: boolean;
   onClick?: () => void;
   title?: string;
+  /** Render the pip art as decoration inside another interactive control. */
+  staticDisplay?: boolean;
 }
 
 export function Domino({
@@ -49,6 +51,7 @@ export function Domino({
   played = false,
   onClick,
   title,
+  staticDisplay = false,
 }: DominoProps) {
   const double = tile.a === tile.b;
   const cls = [
@@ -63,6 +66,24 @@ export function Domino({
   ]
     .filter(Boolean)
     .join(' ');
+  const face = faceDown ? (
+    <span className="domino-back" />
+  ) : (
+    <>
+      <Half value={tile.a} orientation={orientation} />
+      <span className="domino-divider" />
+      <Half value={tile.b} orientation={orientation} />
+    </>
+  );
+
+  if (staticDisplay) {
+    return (
+      <span className={cls} aria-hidden="true">
+        {face}
+      </span>
+    );
+  }
+
   return (
     <button
       type="button"
@@ -72,15 +93,7 @@ export function Domino({
       title={title ?? (faceDown ? 'face down' : `${tile.a}-${tile.b}`)}
       aria-label={faceDown ? 'face-down tile' : `domino ${tile.a}-${tile.b}`}
     >
-      {faceDown ? (
-        <span className="domino-back" />
-      ) : (
-        <>
-          <Half value={tile.a} orientation={orientation} />
-          <span className="domino-divider" />
-          <Half value={tile.b} orientation={orientation} />
-        </>
-      )}
+      {face}
     </button>
   );
 }

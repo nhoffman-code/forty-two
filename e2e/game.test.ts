@@ -48,6 +48,41 @@ test('a full hand with bids plays through to the next deal', async ({ browser })
   await context.close();
 });
 
+test('the declarer chooses trumps and leads in one action flow', async ({ browser }) => {
+  const context = await browser.newContext();
+  const pages = await fourPages(context);
+  await setupGame(pages, NAMES);
+
+  await runBidding(pages, (_seat, view) => {
+    if (view.contract !== null) return null;
+    const acted = view.bids.filter((b) => b !== null).length;
+    return acted === 0 ? { value: 33 } : null;
+  });
+
+  const declarerSeat = (await getState(pages[0]!))?.declarer;
+  expect(declarerSeat).not.toBeNull();
+  const declarerPage = pages[declarerSeat!]!;
+  const beforeLead = await getState(declarerPage);
+  expect(beforeLead?.mustCallTrump).toBe(true);
+  await expect(declarerPage.locator('.hand .domino-legal')).toHaveCount(0);
+
+  await declarerPage.locator('.trump-btn[aria-label="6s trump"]').click();
+  await expect(declarerPage.locator('.trump-btn[aria-label="6s trump"]')).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
+
+  const leadTile = beforeLead?.legalTiles[0];
+  expect(leadTile).toBeDefined();
+  await declarerPage.getByRole('button', { name: `domino ${leadTile!.a}-${leadTile!.b}` }).click();
+  await pages[0]!.waitForFunction(() => window.__t42?.state()?.currentTrick.length === 1);
+
+  const afterLead = await getState(pages[0]!);
+  expect(afterLead?.trumpCall).toBe(6);
+  expect(afterLead?.currentTrick[0]?.tile).toEqual(leadTile);
+  await context.close();
+});
+
 test('a Nello hand runs with the doubles-mode choice', async ({ browser }) => {
   const context = await browser.newContext();
   const pages = await fourPages(context);

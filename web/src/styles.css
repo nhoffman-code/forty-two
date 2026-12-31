@@ -492,6 +492,13 @@ body {
   text-align: center;
 }
 
+.trump-instruction {
+  margin: 0;
+  color: var(--text);
+  font-size: 14px;
+  text-align: center;
+}
+
 .panel-row {
   display: flex;
   flex-wrap: wrap;
@@ -518,6 +525,12 @@ body {
   gap: 2px;
   padding: 6px;
   min-height: 40px;
+}
+
+.trump-btn-selected {
+  border-color: var(--gold);
+  outline: 2px solid var(--gold);
+  outline-offset: 1px;
 }
 
 /* ---------------------------------------------------------------- hand */
