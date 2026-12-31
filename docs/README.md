@@ -1,8 +1,16 @@
-# docs/
+# Documentation
 
-Reserved for design notes and rule-clarification write-ups.
+The repository keeps its authoritative and contributor-facing documentation
+at the root:
 
-- Rule clarifications and variant decisions: appended to `## Decisions` in
-  `GAME_RULES.md` (the source of truth), not here.
-- Implementation-level decisions that outlive the code: `AGENTS.md` →
-  `## Decisions log`.
+- [`README.md`](../README.md) — project overview, local development, testing,
+  and deployment.
+- [`GAME_RULES.md`](../GAME_RULES.md) — authoritative game rules and rule
+  clarifications.
+- [`AGENTS.md`](../AGENTS.md) — architecture, coding conventions, and
+  implementation decisions.
+
+Use this directory for supporting design notes that do not belong in those
+source-of-truth documents. Rule clarifications belong in `GAME_RULES.md` →
+`## Decisions`; implementation-level decisions belong in `AGENTS.md` →
+`## Decisions log`.
