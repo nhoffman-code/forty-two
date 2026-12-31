@@ -288,11 +288,33 @@ describe('BidPanel', () => {
     expect(html).toContain('Pass');
   });
 
-  it('hides Pass when the dealer must bid (left on)', () => {
-    const view = mockView({ phase: 'bidding', bidTurn: 0, legalBids: [30], mustBid: true });
+  it('hides Pass in the forced left-on turn even if the hint flag is stale', () => {
+    const view = mockView({
+      phase: 'bidding',
+      allPassMode: 'left-on',
+      seat: 0,
+      dealer: 0,
+      bidTurn: 0,
+      bids: [null, null, null, null],
+      legalBids: [30],
+    });
     const html = renderToStaticMarkup(<BidPanel view={view} onBid={() => {}} onPass={() => {}} />);
     expect(html).toContain('must bid');
     expect(html).not.toContain('Pass');
+  });
+
+  it('still allows the dealer to pass on their ordinary left-on turn', () => {
+    const view = mockView({
+      phase: 'bidding',
+      allPassMode: 'left-on',
+      seat: 0,
+      dealer: 0,
+      bidTurn: 0,
+      bids: ['pass', 'pass', 'pass', null],
+      legalBids: [30],
+    });
+    const html = renderToStaticMarkup(<BidPanel view={view} onBid={() => {}} onPass={() => {}} />);
+    expect(html).toContain('Pass');
   });
 });
 

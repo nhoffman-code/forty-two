@@ -17,7 +17,14 @@ export function BidPanel({
   if (!myTurn) return null;
   const bids = view.legalBids;
   const nello = view.legalNelloBids;
-  const mustBid = view.mustBid;
+  // A forced left-on turn resets the bids before returning control to the dealer.
+  // Also derive this from the public view so Pass stays hidden if the hint flag is stale.
+  const forcedLeftOnBid =
+    view.allPassMode === 'left-on' &&
+    view.seat === view.dealer &&
+    view.bidTurn === view.dealer &&
+    view.bids.every((bid) => bid === null);
+  const mustBid = view.mustBid || forcedLeftOnBid;
   return (
     <div className="panel bid-panel">
       <div className="panel-title">
