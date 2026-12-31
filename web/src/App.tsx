@@ -20,9 +20,9 @@ function JoinScreen({ embedded }: { embedded: boolean }) {
   const hashRoom = window.location.hash.match(/room=([A-Z0-9]+)/)?.[1] ?? '';
   const canJoin = name.trim().length > 0 && status !== 'connecting';
 
-  const handleDevModeSubmit = (event: FormEvent<HTMLFormElement>) => {
+  const handleDevModeSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (!enterDevMode(password)) {
+    if (!(await enterDevMode(password))) {
       setPasswordError('That password is incorrect.');
     }
   };
@@ -97,7 +97,7 @@ function JoinScreen({ embedded }: { embedded: boolean }) {
           setPasswordError('');
         }}
       >
-        <form method="dialog" onSubmit={handleDevModeSubmit}>
+        <form onSubmit={handleDevModeSubmit}>
           <h1 id="dev-mode-title">Enter Dev Mode</h1>
           <p>Dev Mode lets you run isolated test players, including four clients in one tab.</p>
           <label htmlFor="dev-mode-password">Password</label>
@@ -385,7 +385,11 @@ function DevTable() {
               <h2>Client {seat + 1}</h2>
               <span>{seat === 0 ? 'Creates the room' : 'Joins the host room'}</span>
             </header>
-            <GameProvider clientId={String(seat)} onJoined={seat === 0 ? setRoomCode : undefined}>
+            <GameProvider
+              clientId={String(seat)}
+              onJoined={seat === 0 ? setRoomCode : undefined}
+              devModeAuthorized
+            >
               <DevClient seat={seat} roomCode={roomCode} />
             </GameProvider>
           </section>
@@ -397,10 +401,45 @@ function DevTable() {
 
 export function AppRoot() {
   const devTableRequested = new URLSearchParams(window.location.search).get('devTable') === '1';
-  if (devTableRequested && isDevModeEnabled()) return <DevTable />;
+  const [devModeAuthorized, setDevModeAuthorized] = useState(false);
+  const [authorizationChecked, setAuthorizationChecked] = useState(() => !isDevModeEnabled());
+
+  useEffect(() => {
+    if (!isDevModeEnabled()) {
+      setAuthorizationChecked(true);
+      return;
+    }
+    let cancelled = false;
+    void fetch('/api/dev-mode/status', { credentials: 'same-origin' })
+      .then((response) => {
+        if (cancelled) return;
+        if (response.ok) setDevModeAuthorized(true);
+        else localStorage.removeItem('forty-two.dev-mode');
+        setAuthorizationChecked(true);
+      })
+      .catch(() => {
+        if (!cancelled) {
+          localStorage.removeItem('forty-two.dev-mode');
+          setAuthorizationChecked(true);
+        }
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  if (!authorizationChecked) {
+    return (
+      <main className="join">
+        <h1 className="join-title">Texas 42</h1>
+        <p role="status">Checking Dev Mode authorization…</p>
+      </main>
+    );
+  }
+  if (devTableRequested && devModeAuthorized) return <DevTable />;
 
   return (
-    <GameProvider>
+    <GameProvider devModeAuthorized={devModeAuthorized}>
       <App />
     </GameProvider>
   );

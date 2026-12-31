@@ -13,6 +13,7 @@ import { openDb, type Db } from './db.js';
 import { RoomManager, type RoomSender } from './rooms.js';
 import { validateClientMessage, type ServerMessage } from './protocol.js';
 import { clientIpFromRequest, IpLimiter, TokenBucket } from './rate-limit.js';
+import { createDevModeRouter } from './dev-mode.js';
 
 const PORT = Number(process.env.PORT ?? 3001);
 const DB_PATH = process.env.DB_PATH ?? 'data/rooms.sqlite';
@@ -26,6 +27,8 @@ const IP_JOIN_LIMIT = Number(process.env.IP_JOIN_LIMIT ?? 10);
 
 const app = express();
 app.use(cors(ORIGIN.length > 0 ? { origin: ORIGIN.split(',') } : {}));
+app.use(express.json({ limit: '1kb' }));
+app.use('/api/dev-mode', createDevModeRouter());
 app.get('/healthz', (_req, res) => {
   res.json({ ok: true, uptime: process.uptime(), rooms: manager.roomCount() });
 });

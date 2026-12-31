@@ -18,7 +18,6 @@ import type { ClientMessage, ServerMessage } from '@forty-two/core';
 
 const STORAGE_KEY = 'forty-two.session';
 const DEV_MODE_KEY = 'forty-two.dev-mode';
-const DEV_MODE_PASSWORD = 'DevMode123';
 
 export function isDevModeEnabled(): boolean {
   return localStorage.getItem(DEV_MODE_KEY) === 'true';
@@ -100,7 +99,7 @@ export interface GameContextValue {
   matchResult: { winner: Team; marks: { us: number; them: number } } | null;
   join: (name: string, roomCode?: string) => void;
   exit: () => void;
-  enterDevMode: (password: string) => boolean;
+  enterDevMode: (password: string) => Promise<boolean>;
   disableDevMode: () => void;
   devMode: boolean;
   send: (msg: ClientMessage) => void;
@@ -121,13 +120,16 @@ export function GameProvider({
   children,
   clientId,
   onJoined,
+  devModeAuthorized = false,
 }: {
   children: ReactNode;
   clientId?: string;
   onJoined?: (roomCode: string) => void;
+  devModeAuthorized?: boolean;
 }): JSX.Element {
   const socketRef = useRef<Socket | null>(null);
-  const [devMode] = useState(isDevModeEnabled);
+  const [devMode, setDevMode] = useState(devModeAuthorized);
+  useEffect(() => setDevMode(devModeAuthorized), [devModeAuthorized]);
   const storageKey = clientId === undefined ? STORAGE_KEY : `${STORAGE_KEY}.dev-${clientId}`;
   const sessionRef = useRef<StoredSession | null>(loadSession(devMode, storageKey));
   const onJoinedRef = useRef(onJoined);
@@ -173,8 +175,20 @@ export function GameProvider({
   }, [devMode, storageKey]);
 
   const enterDevMode = useCallback(
-    (password: string): boolean => {
-      if (password !== DEV_MODE_PASSWORD) return false;
+    async (password: string): Promise<boolean> => {
+      let response: Response;
+      try {
+        response = await fetch('/api/dev-mode/authorize', {
+          method: 'POST',
+          credentials: 'same-origin',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ password }),
+        });
+      } catch {
+        return false;
+      }
+      if (!response.ok) return false;
+
       if (sessionRef.current !== null) {
         saveSession(sessionRef.current, true, storageKey);
         const stored = localStorage.getItem(storageKey);
@@ -202,10 +216,21 @@ export function GameProvider({
   );
 
   const disableDevMode = useCallback(() => {
-    clearDevSessions();
-    sessionStorage.removeItem(storageKey);
-    localStorage.removeItem(DEV_MODE_KEY);
-    window.location.reload();
+    void (async () => {
+      try {
+        await fetch('/api/dev-mode/logout', {
+          method: 'POST',
+          credentials: 'same-origin',
+        });
+      } catch {
+        // Local state is still cleared if the server is temporarily unreachable.
+      } finally {
+        clearDevSessions();
+        sessionStorage.removeItem(storageKey);
+        localStorage.removeItem(DEV_MODE_KEY);
+        window.location.reload();
+      }
+    })();
   }, [storageKey]);
 
   const clearError = useCallback(() => setError(null), []);

@@ -8,6 +8,7 @@ export default defineConfig({
     proxy: {
       '/socket.io': { target: 'http://localhost:3001', ws: true },
       '/healthz': { target: 'http://localhost:3001' },
+      '/api': { target: 'http://localhost:3001' },
     },
   },
   build: {

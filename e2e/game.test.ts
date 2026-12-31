@@ -216,6 +216,22 @@ test('the host can abandon a hand after a disconnect', async ({ browser }) => {
   await context.close();
 });
 
+test('a localStorage Dev Mode flag alone cannot open the harness', async ({ browser }) => {
+  const context = await browser.newContext();
+  const page = await context.newPage();
+  await page.addInitScript(() => localStorage.setItem('forty-two.dev-mode', 'true'));
+  await page.goto('/?devTable=1');
+
+  await expect(page.locator('.dev-client')).toHaveCount(0);
+  await expect(page.locator('button.btn-devmode')).toBeVisible();
+  await page.waitForFunction(() => localStorage.getItem('forty-two.dev-mode') === null);
+  const status = await page.evaluate(
+    async () => (await fetch('/api/dev-mode/status', { credentials: 'same-origin' })).status,
+  );
+  expect(status).toBe(401);
+  await context.close();
+});
+
 test('Dev Mode isolates four player sessions across browser tabs', async ({ browser }) => {
   const context = await browser.newContext();
   const pages = await fourPages(context);
