@@ -251,6 +251,114 @@ test('Dev Mode isolates four player sessions across browser tabs', async ({ brow
   await context.close();
 });
 
+test('Dev Mode table runs four independent clients on one page', async ({ browser }) => {
+  const context = await browser.newContext();
+  try {
+    const page = await context.newPage();
+    await page.goto('/');
+    await page.click('button.btn-devmode');
+    const devDialog = page.locator('dialog');
+    await devDialog.locator('#dev-mode-password').fill('DevMode123');
+    await devDialog.getByRole('button', { name: 'Enter Dev Mode' }).click();
+    await page.waitForSelector('.dev-mode-note');
+
+    await page.locator('.btn-dev-table').click();
+    await expect(page).toHaveURL(/[?]devTable=1$/);
+
+    const clients = ['0', '1', '2', '3'] as const;
+    const names = ['Dev Player 1', 'Dev Player 2', 'Dev Player 3', 'Dev Player 4'];
+    const panelBySeat = (seat: (typeof clients)[number]) =>
+      page.locator(`.dev-client[data-seat="${seat}"]`);
+    for (const seat of clients) {
+      const panel = panelBySeat(seat);
+      await expect(panel).toBeVisible();
+      await expect(panel.locator('.lobby')).toBeVisible();
+    }
+
+    type ClientHook = {
+      state: () => { inHand: boolean; names: readonly string[]; ready: readonly boolean[] } | null;
+      token: () => string | null;
+      send: (message: { type: 'ready'; ready: boolean } | { type: 'start' }) => void;
+    };
+    const getClientData = () =>
+      page.evaluate(() => {
+        const hooks = (window as Window & { __t42Clients?: Record<string, ClientHook> })
+          .__t42Clients;
+        return Object.fromEntries(
+          ['0', '1', '2', '3'].map((seat) => [
+            seat,
+            {
+              token: hooks?.[seat]?.token() ?? null,
+              state: hooks?.[seat]?.state() ?? null,
+            },
+          ]),
+        );
+      });
+
+    await page.waitForFunction(() => {
+      const hooks = (window as Window & { __t42Clients?: Record<string, ClientHook> }).__t42Clients;
+      return ['0', '1', '2', '3'].every(
+        (seat) => hooks?.[seat]?.token() != null && hooks[seat]?.state() !== null,
+      );
+    });
+    const clientData = await getClientData();
+    const tokens = clients.map((seat) => {
+      const token = clientData[seat]?.token;
+      expect(token).not.toBeNull();
+      return token!;
+    });
+    expect(new Set(tokens).size).toBe(4);
+    expect(clientData['0']?.state?.names).toEqual(names);
+    for (const seat of clients) {
+      expect(clientData[seat]?.state?.names).toEqual(names);
+    }
+
+    const storedSessions = await page.evaluate(() => ({
+      regular: sessionStorage.getItem('forty-two.session'),
+      perClient: ['0', '1', '2', '3'].map((seat) =>
+        sessionStorage.getItem(`forty-two.session.dev-${seat}`),
+      ),
+      local: localStorage.getItem('forty-two.session'),
+    }));
+    expect(storedSessions.regular).toBeNull();
+    expect(storedSessions.local).toBeNull();
+    storedSessions.perClient.forEach((session, index) => {
+      expect(session).not.toBeNull();
+      expect(session).toContain(tokens[index]!);
+    });
+
+    for (const seat of ['1', '2', '3'] as const) {
+      await page.evaluate((clientSeat) => {
+        const hooks = (window as Window & { __t42Clients?: Record<string, ClientHook> })
+          .__t42Clients;
+        hooks?.[clientSeat]?.send({ type: 'ready', ready: true });
+      }, seat);
+    }
+    await page.waitForFunction(() => {
+      const hooks = (window as Window & { __t42Clients?: Record<string, ClientHook> }).__t42Clients;
+      return hooks?.['0']?.state()?.ready.every((ready, seat) => seat === 0 || ready) === true;
+    });
+    await page.evaluate(() => {
+      const hooks = (window as Window & { __t42Clients?: Record<string, ClientHook> }).__t42Clients;
+      hooks?.['0']?.send({ type: 'start' });
+    });
+    await page.waitForFunction(() => {
+      const hooks = (window as Window & { __t42Clients?: Record<string, ClientHook> }).__t42Clients;
+      return ['0', '1', '2', '3'].every((seat) => hooks?.[seat]?.state()?.inHand === true);
+    });
+
+    await page.getByRole('button', { name: 'Back to join screen' }).click();
+    await page.getByRole('button', { name: 'Disable Dev Mode' }).click();
+    await page.waitForFunction(() => localStorage.getItem('forty-two.dev-mode') === null);
+    const remainingSessions = await page.evaluate(() =>
+      ['0', '1', '2', '3'].map((seat) => sessionStorage.getItem(`forty-two.session.dev-${seat}`)),
+    );
+    expect(remainingSessions).toEqual([null, null, null, null]);
+  } finally {
+    await context.close();
+  }
+});
+
 test('exiting requires typed confirmation and frees the seat', async ({ browser }) => {
   const context = await browser.newContext();
   const exitPage = await context.newPage();

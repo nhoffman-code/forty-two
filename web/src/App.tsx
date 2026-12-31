@@ -4,14 +4,14 @@
  */
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { type HandResult } from '@forty-two/core';
-import { GameProvider, useGame } from './game.js';
+import { GameProvider, isDevModeEnabled, useGame } from './game.js';
 import { Lobby } from './components/Lobby.js';
 import { Table } from './components/Table.js';
 import { Banner } from './components/Banner.js';
 import { MarkTally } from './components/MarkTally.js';
 
-function JoinScreen() {
-  const { join, status, devMode, enterDevMode, disableDevMode } = useGame();
+function JoinScreen({ embedded }: { embedded: boolean }) {
+  const { join, status, devMode, enterDevMode, disableDevMode, clientId } = useGame();
   const [name, setName] = useState('');
   const [code, setCode] = useState('');
   const [password, setPassword] = useState('');
@@ -29,7 +29,11 @@ function JoinScreen() {
 
   return (
     <div className="join">
-      <h1 className="join-title">Texas 42</h1>
+      {embedded ? (
+        <h3 className="join-title">Texas 42</h3>
+      ) : (
+        <h1 className="join-title">Texas 42</h1>
+      )}
       <p className="join-sub">Four players. Two partnerships. First to seven marks.</p>
       <input
         className="join-name"
@@ -54,15 +58,23 @@ function JoinScreen() {
         {code || hashRoom ? 'Join game' : 'Create game'}
       </button>
       {devMode ? (
-        <>
-          <p className="dev-mode-note" role="status">
-            Dev mode is on. Each browser tab keeps its own player session; open or refresh tabs
-            after enabling it.
-          </p>
-          <button type="button" className="btn btn-devmode" onClick={disableDevMode}>
-            Disable Dev Mode
-          </button>
-        </>
+        clientId === null ? (
+          <>
+            <p className="dev-mode-note" role="status">
+              Dev Mode keeps test-player sessions separate from normal play.
+            </p>
+            <button
+              type="button"
+              className="btn btn-dev-table"
+              onClick={() => window.location.assign(`${window.location.pathname}?devTable=1`)}
+            >
+              Open four-player table
+            </button>
+            <button type="button" className="btn btn-devmode" onClick={disableDevMode}>
+              Disable Dev Mode
+            </button>
+          </>
+        ) : null
       ) : (
         <button
           type="button"
@@ -87,7 +99,7 @@ function JoinScreen() {
       >
         <form method="dialog" onSubmit={handleDevModeSubmit}>
           <h1 id="dev-mode-title">Enter Dev Mode</h1>
-          <p>Dev Mode keeps each browser tab in a separate player session.</p>
+          <p>Dev Mode lets you run isolated test players, including four clients in one tab.</p>
           <label htmlFor="dev-mode-password">Password</label>
           <input
             id="dev-mode-password"
@@ -150,7 +162,7 @@ function HandOverlay({ result }: { result: HandResult }) {
   );
 }
 
-function App() {
+function App({ embedded = false }: { embedded?: boolean }) {
   const { view, status, error, handResult, matchResult, send, exit, devMode, clearError } =
     useGame();
   const canExit = status === 'connected';
@@ -191,7 +203,7 @@ function App() {
           onAbandon={() => {}}
           onDismissError={clearError}
         />
-        <JoinScreen />
+        <JoinScreen embedded={embedded} />
       </div>
     );
   }
@@ -201,7 +213,7 @@ function App() {
     <div className="app">
       {matchResult === null ? (
         <div className="app-actions">
-          {devMode ? <span className="dev-mode-indicator">Dev mode · tab-isolated</span> : null}
+          {devMode && !embedded ? <span className="dev-mode-indicator">Dev Mode</span> : null}
           <button
             type="button"
             className="btn btn-exit"
@@ -224,7 +236,7 @@ function App() {
         onAbandon={() => send({ type: 'abandonHand' })}
         onDismissError={clearError}
       />
-      {inGame ? <Table /> : <Lobby view={view} />}
+      {inGame ? <Table /> : <Lobby view={view} embedded={embedded} />}
       {inGame && showHand && handResult !== null ? <HandOverlay result={handResult} /> : null}
       {matchResult !== null ? (
         <div className="overlay overlay-match">
@@ -328,7 +340,65 @@ function App() {
   );
 }
 
+function DevClient({ seat, roomCode }: { seat: number; roomCode: string | null }) {
+  const { join, joined, hasSession, status } = useGame();
+  const attemptedJoin = useRef(false);
+
+  useEffect(() => {
+    if (attemptedJoin.current || joined !== null || hasSession || status !== 'connected') {
+      return;
+    }
+    if (seat === 0) {
+      attemptedJoin.current = true;
+      join('Dev Player 1');
+    } else if (roomCode !== null) {
+      attemptedJoin.current = true;
+      join(`Dev Player ${seat + 1}`, roomCode);
+    }
+  }, [hasSession, join, joined, roomCode, seat, status]);
+
+  return <App embedded />;
+}
+
+function DevTable() {
+  const [roomCode, setRoomCode] = useState<string | null>(null);
+
+  return (
+    <main className="dev-table">
+      <header className="dev-table-header">
+        <div>
+          <h1>Four-player test table</h1>
+          <p>Four isolated clients, one shared room.</p>
+        </div>
+        <button
+          type="button"
+          className="btn btn-devmode"
+          onClick={() => window.location.assign(window.location.pathname)}
+        >
+          Back to join screen
+        </button>
+      </header>
+      <div className="dev-client-grid">
+        {([0, 1, 2, 3] as const).map((seat) => (
+          <section className="dev-client" data-seat={seat} key={seat}>
+            <header className="dev-client-heading">
+              <h2>Client {seat + 1}</h2>
+              <span>{seat === 0 ? 'Creates the room' : 'Joins the host room'}</span>
+            </header>
+            <GameProvider clientId={String(seat)} onJoined={seat === 0 ? setRoomCode : undefined}>
+              <DevClient seat={seat} roomCode={roomCode} />
+            </GameProvider>
+          </section>
+        ))}
+      </div>
+    </main>
+  );
+}
+
 export function AppRoot() {
+  const devTableRequested = new URLSearchParams(window.location.search).get('devTable') === '1';
+  if (devTableRequested && isDevModeEnabled()) return <DevTable />;
+
   return (
     <GameProvider>
       <App />

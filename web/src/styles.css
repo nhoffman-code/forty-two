@@ -770,6 +770,81 @@ body {
   border-color: var(--felt-line);
 }
 
+.btn-dev-table {
+  background: var(--gold);
+  color: #2a2a2a;
+  border-color: var(--gold);
+}
+
+.dev-table {
+  min-block-size: 100%;
+  min-inline-size: 1120px;
+  max-inline-size: 1900px;
+  margin-inline: auto;
+  padding: 20px;
+}
+
+.dev-table-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  margin-block-end: 16px;
+}
+
+.dev-table-header h1,
+.dev-table-header p {
+  margin: 0;
+}
+
+.dev-table-header h1 {
+  font-size: 28px;
+}
+
+.dev-table-header p {
+  margin-block-start: 4px;
+  color: var(--muted);
+}
+
+.dev-client-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.dev-client {
+  min-inline-size: 0;
+  border: 1px solid var(--felt-line);
+  border-radius: 14px;
+  background: var(--felt-dark);
+  box-shadow: var(--shadow);
+}
+
+.dev-client-heading {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 14px 0;
+}
+
+.dev-client-heading h2 {
+  margin: 0;
+  font-size: 16px;
+}
+
+.dev-client-heading span {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.dev-client .app {
+  max-inline-size: none;
+  min-block-size: 0;
+  margin: 0;
+  padding: 8px 12px 12px;
+}
+
 .btn-exit {
   background: #7a302b;
   border-color: #a94a42;

@@ -7,7 +7,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { PlayerView, Seat } from '@forty-two/core';
 import { useGame } from '../game.js';
 
-export function Lobby({ view }: { view: PlayerView }) {
+export function Lobby({ view, embedded = false }: { view: PlayerView; embedded?: boolean }) {
   const { send, status, joined } = useGame();
   const [copied, setCopied] = useState(false);
   const copyTimer = useRef<number | null>(null);
@@ -49,7 +49,11 @@ export function Lobby({ view }: { view: PlayerView }) {
 
   return (
     <div className="lobby">
-      <h1 className="lobby-title">Texas 42</h1>
+      {embedded ? (
+        <h3 className="lobby-title">Texas 42</h3>
+      ) : (
+        <h1 className="lobby-title">Texas 42</h1>
+      )}
       <div className="lobby-room">
         Room <strong className="room-code">{roomCode}</strong>
         <button type="button" className="btn btn-small" onClick={copyLink}>

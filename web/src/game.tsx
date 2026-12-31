@@ -20,7 +20,7 @@ const STORAGE_KEY = 'forty-two.session';
 const DEV_MODE_KEY = 'forty-two.dev-mode';
 const DEV_MODE_PASSWORD = 'DevMode123';
 
-function isDevModeEnabled(): boolean {
+export function isDevModeEnabled(): boolean {
   return localStorage.getItem(DEV_MODE_KEY) === 'true';
 }
 
@@ -30,10 +30,10 @@ interface StoredSession {
   name: string;
 }
 
-function loadSession(devMode: boolean): StoredSession | null {
+function loadSession(devMode: boolean, storageKey: string): StoredSession | null {
   const storage = devMode ? sessionStorage : localStorage;
   try {
-    const raw = storage.getItem(STORAGE_KEY);
+    const raw = storage.getItem(storageKey);
     if (raw === null) return null;
     const value: unknown = JSON.parse(raw);
     if (typeof value !== 'object' || value === null) return null;
@@ -45,20 +45,28 @@ function loadSession(devMode: boolean): StoredSession | null {
       session.token.length === 0 ||
       typeof session.name !== 'string'
     ) {
-      storage.removeItem(STORAGE_KEY);
+      storage.removeItem(storageKey);
       return null;
     }
     return { roomCode: session.roomCode, token: session.token, name: session.name };
   } catch {
-    storage.removeItem(STORAGE_KEY);
+    storage.removeItem(storageKey);
     return null;
   }
 }
 
-function saveSession(session: StoredSession | null, devMode: boolean): void {
+function saveSession(session: StoredSession | null, devMode: boolean, storageKey: string): void {
   const storage = devMode ? sessionStorage : localStorage;
-  if (session === null) storage.removeItem(STORAGE_KEY);
-  else storage.setItem(STORAGE_KEY, JSON.stringify(session));
+  if (session === null) storage.removeItem(storageKey);
+  else storage.setItem(storageKey, JSON.stringify(session));
+}
+
+function clearDevSessions(): void {
+  const prefix = `${STORAGE_KEY}.dev-`;
+  for (let index = sessionStorage.length - 1; index >= 0; index -= 1) {
+    const key = sessionStorage.key(index);
+    if (key?.startsWith(prefix)) sessionStorage.removeItem(key);
+  }
 }
 
 export type Status = 'idle' | 'connecting' | 'connected' | 'disconnected';
@@ -69,7 +77,7 @@ export interface TestHook {
   joined: () => { seat: Seat; roomCode: string } | null;
   send: (msg: ClientMessage) => void;
   error: () => string | null;
-  /** This page's session token (the in-memory session, not shared storage). */
+  /** This client's session token (the in-memory session, not shared storage). */
   token: () => string | null;
   /** Force a socket disconnect for offline-state E2E coverage. */
   disconnect: () => void;
@@ -78,6 +86,7 @@ export interface TestHook {
 declare global {
   interface Window {
     __t42?: TestHook;
+    __t42Clients?: Record<string, TestHook>;
   }
 }
 
@@ -96,6 +105,8 @@ export interface GameContextValue {
   devMode: boolean;
   send: (msg: ClientMessage) => void;
   clearError: () => void;
+  clientId: string | null;
+  hasSession: boolean;
 }
 
 const GameContext = createContext<GameContextValue | null>(null);
@@ -106,10 +117,21 @@ export function useGame(): GameContextValue {
   return ctx;
 }
 
-export function GameProvider({ children }: { children: ReactNode }): JSX.Element {
+export function GameProvider({
+  children,
+  clientId,
+  onJoined,
+}: {
+  children: ReactNode;
+  clientId?: string;
+  onJoined?: (roomCode: string) => void;
+}): JSX.Element {
   const socketRef = useRef<Socket | null>(null);
   const [devMode] = useState(isDevModeEnabled);
-  const sessionRef = useRef<StoredSession | null>(loadSession(devMode));
+  const storageKey = clientId === undefined ? STORAGE_KEY : `${STORAGE_KEY}.dev-${clientId}`;
+  const sessionRef = useRef<StoredSession | null>(loadSession(devMode, storageKey));
+  const onJoinedRef = useRef(onJoined);
+  onJoinedRef.current = onJoined;
   const [view, setView] = useState<PlayerView | null>(null);
   const [joined, setJoined] = useState<{ seat: Seat; roomCode: string } | null>(null);
   const [status, setStatus] = useState<Status>('idle');
@@ -140,7 +162,7 @@ export function GameProvider({ children }: { children: ReactNode }): JSX.Element
     const socket = socketRef.current;
     if (socket?.connected !== true) return;
     socket.emit('message', { type: 'exit' });
-    saveSession(null, devMode);
+    saveSession(null, devMode, storageKey);
     sessionRef.current = null;
     setView(null);
     setJoined(null);
@@ -148,39 +170,43 @@ export function GameProvider({ children }: { children: ReactNode }): JSX.Element
     setTrick(null);
     setHandResult(null);
     setMatchResult(null);
-  }, [devMode]);
+  }, [devMode, storageKey]);
 
-  const enterDevMode = useCallback((password: string): boolean => {
-    if (password !== DEV_MODE_PASSWORD) return false;
-    if (sessionRef.current !== null) {
-      saveSession(sessionRef.current, true);
-      const stored = localStorage.getItem(STORAGE_KEY);
-      if (stored !== null) {
-        try {
-          const parsed: unknown = JSON.parse(stored);
-          if (
-            typeof parsed === 'object' &&
-            parsed !== null &&
-            'token' in parsed &&
-            parsed.token === sessionRef.current.token
-          ) {
-            localStorage.removeItem(STORAGE_KEY);
+  const enterDevMode = useCallback(
+    (password: string): boolean => {
+      if (password !== DEV_MODE_PASSWORD) return false;
+      if (sessionRef.current !== null) {
+        saveSession(sessionRef.current, true, storageKey);
+        const stored = localStorage.getItem(storageKey);
+        if (stored !== null) {
+          try {
+            const parsed: unknown = JSON.parse(stored);
+            if (
+              typeof parsed === 'object' &&
+              parsed !== null &&
+              'token' in parsed &&
+              parsed.token === sessionRef.current.token
+            ) {
+              localStorage.removeItem(storageKey);
+            }
+          } catch {
+            localStorage.removeItem(storageKey);
           }
-        } catch {
-          localStorage.removeItem(STORAGE_KEY);
         }
       }
-    }
-    localStorage.setItem(DEV_MODE_KEY, 'true');
-    window.location.reload();
-    return true;
-  }, []);
+      localStorage.setItem(DEV_MODE_KEY, 'true');
+      window.location.reload();
+      return true;
+    },
+    [storageKey],
+  );
 
   const disableDevMode = useCallback(() => {
-    sessionStorage.removeItem(STORAGE_KEY);
+    clearDevSessions();
+    sessionStorage.removeItem(storageKey);
     localStorage.removeItem(DEV_MODE_KEY);
     window.location.reload();
-  }, []);
+  }, [storageKey]);
 
   const clearError = useCallback(() => setError(null), []);
 
@@ -209,7 +235,8 @@ export function GameProvider({ children }: { children: ReactNode }): JSX.Element
             name: sessionRef.current?.name ?? '',
           };
           sessionRef.current = session;
-          saveSession(session, devMode);
+          saveSession(session, devMode, storageKey);
+          onJoinedRef.current?.(msg.roomCode);
           setError(null);
           break;
         }
@@ -235,7 +262,7 @@ export function GameProvider({ children }: { children: ReactNode }): JSX.Element
       socket.disconnect();
       socketRef.current = null;
     };
-  }, [devMode]);
+  }, [devMode, storageKey]);
 
   // Keep the stored name in sync so a resume can re-identify the player.
   useEffect(() => {
@@ -243,14 +270,14 @@ export function GameProvider({ children }: { children: ReactNode }): JSX.Element
       const name = view.names[view.seat] ?? '';
       if (name.length > 0 && sessionRef.current.name !== name) {
         sessionRef.current = { ...sessionRef.current, name };
-        saveSession(sessionRef.current, devMode);
+        saveSession(sessionRef.current, devMode, storageKey);
       }
     }
-  }, [devMode, view]);
+  }, [devMode, storageKey, view]);
 
-  // Expose the test hook for E2E.
+  // Expose per-client test hooks for E2E and Dev Mode's multi-client harness.
   useEffect(() => {
-    window.__t42 = {
+    const hook: TestHook = {
       state: () => view,
       joined: () => joined,
       send: (msg) => send(msg),
@@ -258,10 +285,22 @@ export function GameProvider({ children }: { children: ReactNode }): JSX.Element
       token: () => sessionRef.current?.token ?? null,
       disconnect: () => socketRef.current?.disconnect(),
     };
+    const hookId = clientId ?? 'main';
+    window.__t42Clients ??= {};
+    window.__t42Clients[hookId] = hook;
+    if (clientId === undefined || clientId === '0') window.__t42 = hook;
     return () => {
-      delete window.__t42;
+      const clients = window.__t42Clients;
+      if (clients?.[hookId] === hook) {
+        const remainingClients: Record<string, TestHook> = {};
+        for (const [id, clientHook] of Object.entries(clients)) {
+          if (id !== hookId) remainingClients[id] = clientHook;
+        }
+        window.__t42Clients = remainingClients;
+      }
+      if (window.__t42 === hook) delete window.__t42;
     };
-  }, [view, joined, send, error]);
+  }, [clientId, view, joined, send, error]);
 
   const value = useMemo<GameContextValue>(
     () => ({
@@ -279,6 +318,8 @@ export function GameProvider({ children }: { children: ReactNode }): JSX.Element
       devMode,
       send,
       clearError,
+      clientId: clientId ?? null,
+      hasSession: sessionRef.current !== null,
     }),
     [
       view,
@@ -295,6 +336,8 @@ export function GameProvider({ children }: { children: ReactNode }): JSX.Element
       devMode,
       send,
       clearError,
+      clientId,
+      joined,
     ],
   );
 
