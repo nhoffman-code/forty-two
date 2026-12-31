@@ -136,7 +136,8 @@ function HandOverlay({ result }: { result: HandResult }) {
             <>
               {result.marksTo === 'us' ? 'Us' : 'Them'} score {result.marks} mark
               {result.marks === 1 ? '' : 's'} (
-              <MarkTally marks={result.marks} className="match-mark-tally" />).
+              <MarkTally marks={result.marks} className="match-mark-tally" />
+              ).
             </>
           )}
         </div>

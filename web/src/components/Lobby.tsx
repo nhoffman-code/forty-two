@@ -13,9 +13,12 @@ export function Lobby({ view }: { view: PlayerView }) {
   const copyTimer = useRef<number | null>(null);
   const isHost = view.seat === view.hostSeat;
 
-  useEffect(() => () => {
-    if (copyTimer.current !== null) window.clearTimeout(copyTimer.current);
-  }, []);
+  useEffect(
+    () => () => {
+      if (copyTimer.current !== null) window.clearTimeout(copyTimer.current);
+    },
+    [],
+  );
   const roomCode = joined?.roomCode ?? '';
   const filled = view.names.filter((n) => n.length > 0).length;
   // The host is implicitly ready — they start the game. Everyone else must
