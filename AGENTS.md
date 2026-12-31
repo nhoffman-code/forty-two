@@ -83,9 +83,16 @@ systemd unit.
   Caddy, and ufw (80/443), clones the repo, builds, enables the service,
   and configures Caddy for the domain. Idempotent / re-runnable. Point the
   domain's A record at the VPS first so Caddy can issue TLS.
-- **Redeploy after a change:**
-  `sudo -u fortytwo bash -c 'cd /opt/forty-two && git pull && npm run build'`
-  then `sudo systemctl restart forty-two`.
+- **Normal deployment:** pushes to `main` run `.github/workflows/deploy.yml`;
+  the VPS deploy starts only after `npm run ci` passes. Configure the
+  `DEPLOY_HOST`, `DEPLOY_USER`, `DEPLOY_SSH_KEY`, and `DEPLOY_KNOWN_HOSTS`
+  GitHub Actions secrets. The SSH account needs non-interactive sudo access
+  for the workflow's `fortytwo` build commands and `forty-two` service restart.
+  See `README.md` → Automatic deploys.
+- **Manual redeploy (fallback):**
+  `sudo -u fortytwo bash -c 'cd /opt/forty-two && git fetch origin main && git switch main && git pull --ff-only origin main && npm ci && npm run build'`
+  then `sudo systemctl restart forty-two`. The automated deploy checks out a
+  specific tested commit in detached-HEAD state.
 - **Health:** `curl -fsS https://nathanhoffman.fyi/healthz`.
 
 ## Coding conventions

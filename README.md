@@ -55,5 +55,24 @@ a deploy key on the VPS).
    `systemctl reload caddy`. Firewall allows 80/443 only.
 4. Health check: `GET https://<domain>/healthz`.
 
+### Automatic deploys
+
+The GitHub Actions workflow runs `npm run ci` for every push to `main` and,
+only if the checks pass, deploys that commit to the VPS and verifies
+`http://localhost:3001/healthz`. Configure these repository Actions secrets
+under **Settings → Secrets and variables → Actions**:
+
+- `DEPLOY_HOST` — VPS hostname or IP.
+- `DEPLOY_USER` — SSH account with non-interactive `sudo` permission to run
+  the deployment commands.
+- `DEPLOY_SSH_KEY` — private key for that account; never commit it.
+- `DEPLOY_KNOWN_HOSTS` — verified SSH host-key line(s) for the VPS.
+
+The SSH account needs to be able to run the workflow's `sudo -n -u fortytwo`
+commands and restart the `forty-two` systemd service without prompting for a
+password. Use a dedicated deployment account/key where practical. Until these
+secrets and permissions are configured, CI can pass but the deploy job will
+fail.
+
 Environment (port, SQLite path, origin allow-list) is read from the
 environment / a `.env` file outside the repo — never committed.
