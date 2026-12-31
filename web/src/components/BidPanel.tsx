@@ -35,20 +35,20 @@ export function BidPanel({
             {value}
           </button>
         ))}
-        {nello.length > 0 ? (
-          <button
-            key="nello"
-            type="button"
-            className="btn bid-btn bid-nello"
-            onClick={() => {
-              const first = nello[0];
-              if (first !== undefined) onBid(first, true);
-            }}
-            title="Bid Nello — take no tricks"
-          >
-            Nello
-          </button>
-        ) : null}
+        {nello.map((value) => {
+          const marks = value <= 42 ? 1 : value / 42;
+          return (
+            <button
+              key={value}
+              type="button"
+              className="btn bid-btn bid-nello"
+              onClick={() => onBid(value, true)}
+              title={`Bid Nello at ${value} (${marks} ${marks === 1 ? 'mark' : 'marks'}) — take no tricks`}
+            >
+              Nello · {value} ({marks} {marks === 1 ? 'mark' : 'marks'})
+            </button>
+          );
+        })}
         {!mustBid ? (
           <button type="button" className="btn pass-btn" onClick={onPass}>
             Pass

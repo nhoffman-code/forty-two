@@ -248,13 +248,31 @@ describe('BidPanel', () => {
     const html = renderToStaticMarkup(<BidPanel view={view} onBid={() => {}} onPass={() => {}} />);
     expect(html).toContain('minimum 30');
     expect(html).toContain('>31<');
-    expect(html).toContain('Nello');
+    expect(html).toContain('Nello · 42 (1 mark)');
+    expect((html.match(/bid-nello/g) ?? []).length).toBe(1);
     expect(html).toContain('Pass');
     // Not the bidder's turn → no panel.
     const other = mockView({ phase: 'bidding', bidTurn: 1, legalBids: [30] });
     expect(renderToStaticMarkup(<BidPanel view={other} onBid={() => {}} onPass={() => {}} />)).toBe(
       '',
     );
+  });
+
+  it('shows every legal Nello level with its value and stake', () => {
+    const view = mockView({
+      phase: 'bidding',
+      bidTurn: 0,
+      legalBids: [30, 31, 32, 42, 84],
+      legalNelloBids: [42, 84],
+      minBid: 30,
+    });
+    const html = renderToStaticMarkup(<BidPanel view={view} onBid={() => {}} onPass={() => {}} />);
+
+    expect(html).toContain('Nello · 42 (1 mark)');
+    expect(html).toContain('Nello · 84 (2 marks)');
+    expect((html.match(/bid-nello/g) ?? []).length).toBe(2);
+    expect(html).toContain('>31<');
+    expect(html).toContain('Pass');
   });
 
   it('hides Pass when the dealer must bid (left on)', () => {
