@@ -344,6 +344,78 @@ describe('reconnect / resume', () => {
     startGame(f);
     expect(f.manager.reconnect('nope', 's9')).toBeNull();
   });
+
+  it('token join revokes the prior socket and its disconnect cannot offline the replacement', () => {
+    const f = fourPlayers();
+    f.manager.handle('s2', { type: 'ready', ready: true });
+    const token = f.room.players[2]!.token;
+    f.manager.join('P2 replacement', f.room.code, token, 's2b');
+
+    f.manager.handle('s2', { type: 'ready', ready: false });
+    expect(f.room.players[2]!.ready).toBe(true);
+    expect(hasError(f, 's2', 'not in a room')).toBe(true);
+
+    f.manager.disconnect('s2');
+    expect(f.room.players[2]!.connected).toBe(true);
+    expect(f.room.players[2]!.socketId).toBe('s2b');
+    f.manager.handle('s2b', { type: 'ready', ready: false });
+    expect(f.room.players[2]!.ready).toBe(false);
+  });
+
+  it('reconnect revokes the prior socket and its disconnect cannot offline the replacement', () => {
+    const f = fourPlayers();
+    f.manager.handle('s2', { type: 'ready', ready: true });
+    const token = f.room.players[2]!.token;
+    f.manager.reconnect(token, 's2b');
+
+    f.manager.handle('s2', { type: 'ready', ready: false });
+    expect(f.room.players[2]!.ready).toBe(true);
+    expect(hasError(f, 's2', 'not in a room')).toBe(true);
+
+    f.manager.disconnect('s2');
+    expect(f.room.players[2]!.connected).toBe(true);
+    expect(f.room.players[2]!.socketId).toBe('s2b');
+    f.manager.handle('s2b', { type: 'ready', ready: false });
+    expect(f.room.players[2]!.ready).toBe(false);
+  });
+});
+
+describe('rematch', () => {
+  it('does not start with a vacant seat', () => {
+    const f = fourPlayers();
+    f.manager.handle('s3', { type: 'exit' });
+    f.room.phase = 'match-over';
+
+    f.manager.handle('s0', { type: 'start' });
+
+    expect(f.room.phase).toBe('match-over');
+    expect(errors(f, 's0')).toContain('all four seats must be filled');
+  });
+
+  it('does not start with a disconnected player', () => {
+    const f = fourPlayers();
+    f.manager.disconnect('s2');
+    f.room.phase = 'match-over';
+
+    f.manager.handle('s0', { type: 'start' });
+
+    expect(f.room.phase).toBe('match-over');
+    expect(errors(f, 's0')).toContain('every player must be connected');
+  });
+
+  it('allows a connected replacement to start a rematch without a ready-up flow', () => {
+    const f = fourPlayers();
+    f.manager.handle('s3', { type: 'exit' });
+    f.manager.join('Replacement', f.room.code, undefined, 's4');
+    f.room.phase = 'match-over';
+
+    f.manager.handle('s0', { type: 'start' });
+
+    expect(f.room.players[3]?.name).toBe('Replacement');
+    expect(f.room.players[3]?.ready).toBe(false);
+    expect(f.room.phase).toBe('playing');
+    expect(f.room.hand?.phase).toBe('bidding');
+  });
 });
 
 describe('abandon hand', () => {

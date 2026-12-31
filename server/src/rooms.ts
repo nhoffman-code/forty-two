@@ -197,6 +197,10 @@ export class RoomManager {
       playerToken = host.token;
     }
 
+    const previousSocketId = room.players[seat]?.socketId;
+    if (previousSocketId != null && previousSocketId !== socketId) {
+      this.sockets.delete(previousSocketId);
+    }
     const player: RoomPlayer = {
       seat,
       name,
@@ -405,6 +409,18 @@ export class RoomManager {
       room.hand = startHand(room.match, this.rng);
       room.phase = 'playing';
     } else {
+      // Match-over has no ready-up flow, but all four players must be present
+      // and connected so the rematch cannot start in a stalled state.
+      const filled = room.players.every((player) => player !== null);
+      if (!filled) {
+        this.error(socketId, 'all four seats must be filled');
+        return;
+      }
+      const connected = room.players.every((player) => player !== null && player.connected);
+      if (!connected) {
+        this.error(socketId, 'every player must be connected');
+        return;
+      }
       // match-over → rematch: reset the match, keep seats and settings.
       room.match = createMatch(room.settings, firstDealerDraw(this.rng).dealer);
       room.hand = startHand(room.match, this.rng);
@@ -685,6 +701,9 @@ export class RoomManager {
     const { room, seat } = found;
     const player = room.players[seat];
     if (player == null) return null;
+    if (player.socketId !== null && player.socketId !== socketId) {
+      this.sockets.delete(player.socketId);
+    }
     player.connected = true;
     player.socketId = socketId;
     this.sockets.set(socketId, { roomCode: room.code, seat });
