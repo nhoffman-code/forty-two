@@ -49,7 +49,7 @@ npm run lint           # eslint
 npm run format         # prettier --write
 npm test               # build core, then vitest (rules, server, web, soak)
 npm run test:e2e       # playwright (builds core+web; server on :3099)
-npm run ci             # typecheck + lint + test (what CI runs)
+npm run ci             # typecheck + lint + test (CI also runs format + E2E)
 ```
 
 Single test file: `npx vitest run core/test/bidding.test.ts`.
@@ -84,7 +84,8 @@ systemd unit.
   and configures Caddy for the domain. Idempotent / re-runnable. Point the
   domain's A record at the VPS first so Caddy can issue TLS.
 - **Normal deployment:** pushes to `main` run `.github/workflows/deploy.yml`;
-  the VPS deploy starts only after `npm run ci` passes. Configure the
+  the VPS deploy starts only after `npm run ci`, formatting, and Playwright E2E
+  checks pass. Configure the
   `DEPLOY_HOST`, `DEPLOY_USER`, `DEPLOY_SSH_KEY`, and `DEPLOY_KNOWN_HOSTS`
   GitHub Actions secrets. The SSH account needs non-interactive sudo access
   for the workflow's `fortytwo` build commands and `forty-two` service restart.
@@ -145,3 +146,18 @@ matter beyond the code itself.
   first occupied seat if all others are disconnected); if the room is empty, it
   is deleted. A vacant seat in an active match can be filled by another human.
   Ordinary disconnect/reconnect continues to hold a seat.
+- **2026-12 — join throttling trusts only the local reverse proxy.** Caddy
+  overwrites `X-Forwarded-For` with the observed client address; the server
+  reads that header only when the TCP peer is loopback. Direct clients cannot
+  choose their own rate-limit identity through a forwarded header.
+- **2026-12 — a seat token transfers socket authority.** Joining or reconnecting
+  with a seat's token revokes the prior socket mapping, so an old tab cannot
+  continue acting for that seat or mark the replacement disconnected.
+- **2026-12 — rematches require four occupied, connected seats.** Match-over
+  has no ready-up UI, so rematch eligibility checks presence and connectivity
+  rather than requiring a second ready round.
+- **2026-12 — offline Exit preserves the session token.** Exit controls stay
+  disabled until the socket reconnects, preventing a local token clear when the
+  server cannot release the seat.
+- **2026-12 — CI and deploy gate browser flows.** Both GitHub workflows install
+  Playwright Chromium and run E2E tests before a deployment can proceed.
