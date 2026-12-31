@@ -153,18 +153,20 @@ function HandOverlay({ result }: { result: HandResult }) {
 function App() {
   const { view, status, error, handResult, matchResult, send, exit, devMode, clearError } =
     useGame();
+  const canExit = status === 'connected';
   const [showHand, setShowHand] = useState(false);
   const [exitText, setExitText] = useState('');
   const exitDialogRef = useRef<HTMLDialogElement>(null);
 
   const openExitDialog = () => {
+    if (!canExit) return;
     setExitText('');
     exitDialogRef.current?.showModal();
   };
 
   const confirmExit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (exitText !== 'EXIT') return;
+    if (!canExit || exitText !== 'EXIT') return;
     exitDialogRef.current?.close();
     exit();
   };
@@ -200,9 +202,19 @@ function App() {
       {matchResult === null ? (
         <div className="app-actions">
           {devMode ? <span className="dev-mode-indicator">Dev mode · tab-isolated</span> : null}
-          <button type="button" className="btn btn-exit" onClick={openExitDialog}>
+          <button
+            type="button"
+            className="btn btn-exit"
+            onClick={openExitDialog}
+            disabled={!canExit}
+          >
             Exit game
           </button>
+          {!canExit ? (
+            <span role="status" style={{ maxWidth: '16rem', textAlign: 'right', fontSize: 12 }}>
+              Reconnect to exit safely. Your seat token will be kept until then.
+            </span>
+          ) : null}
         </div>
       ) : null}
       <Banner
@@ -248,10 +260,20 @@ function App() {
                   New match
                 </button>
               ) : null}
-              <button type="button" className="btn btn-exit" onClick={openExitDialog}>
+              <button
+                type="button"
+                className="btn btn-exit"
+                onClick={openExitDialog}
+                disabled={!canExit}
+              >
                 Exit game
               </button>
             </div>
+            {!canExit ? (
+              <p role="status" style={{ margin: 0, color: 'var(--muted)', fontSize: 13 }}>
+                Reconnect to exit safely. Your seat token will be kept until then.
+              </p>
+            ) : null}
           </div>
         </div>
       ) : null}
@@ -267,6 +289,11 @@ function App() {
           <p id="exit-game-instructions">
             You will leave this room and give up your seat. Type EXIT to confirm.
           </p>
+          {!canExit ? (
+            <p role="status">
+              You are offline. Reconnect before exiting; your seat token will be kept.
+            </p>
+          ) : null}
           <label htmlFor="exit-game-confirmation">Type EXIT to confirm</label>
           <input
             id="exit-game-confirmation"
@@ -287,7 +314,11 @@ function App() {
             >
               Stay in game
             </button>
-            <button type="submit" className="btn btn-exit" disabled={exitText !== 'EXIT'}>
+            <button
+              type="submit"
+              className="btn btn-exit"
+              disabled={!canExit || exitText !== 'EXIT'}
+            >
               Exit game
             </button>
           </div>

@@ -71,6 +71,8 @@ export interface TestHook {
   error: () => string | null;
   /** This page's session token (the in-memory session, not shared storage). */
   token: () => string | null;
+  /** Force a socket disconnect for offline-state E2E coverage. */
+  disconnect: () => void;
 }
 
 declare global {
@@ -135,7 +137,9 @@ export function GameProvider({ children }: { children: ReactNode }): JSX.Element
   );
 
   const exit = useCallback(() => {
-    send({ type: 'exit' });
+    const socket = socketRef.current;
+    if (socket?.connected !== true) return;
+    socket.emit('message', { type: 'exit' });
     saveSession(null, devMode);
     sessionRef.current = null;
     setView(null);
@@ -144,7 +148,7 @@ export function GameProvider({ children }: { children: ReactNode }): JSX.Element
     setTrick(null);
     setHandResult(null);
     setMatchResult(null);
-  }, [devMode, send]);
+  }, [devMode]);
 
   const enterDevMode = useCallback((password: string): boolean => {
     if (password !== DEV_MODE_PASSWORD) return false;
@@ -252,6 +256,7 @@ export function GameProvider({ children }: { children: ReactNode }): JSX.Element
       send: (msg) => send(msg),
       error: () => error,
       token: () => sessionRef.current?.token ?? null,
+      disconnect: () => socketRef.current?.disconnect(),
     };
     return () => {
       delete window.__t42;
