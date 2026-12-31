@@ -12,58 +12,13 @@ import { Server } from 'socket.io';
 import { openDb, type Db } from './db.js';
 import { RoomManager, type RoomSender } from './rooms.js';
 import { validateClientMessage, type ServerMessage } from './protocol.js';
+import { clientIpFromRequest, IpLimiter, TokenBucket } from './rate-limit.js';
 
 const PORT = Number(process.env.PORT ?? 3001);
 const DB_PATH = process.env.DB_PATH ?? 'data/rooms.sqlite';
 const ORIGIN = process.env.ORIGIN ?? '';
 // Per-IP join budget. E2E drives many joins from localhost, so it raises this.
 const IP_JOIN_LIMIT = Number(process.env.IP_JOIN_LIMIT ?? 10);
-
-// ---------------------------------------------------------------------------
-// Rate limiting
-// ---------------------------------------------------------------------------
-
-class TokenBucket {
-  private tokens: number;
-  private last: number;
-  constructor(
-    private readonly capacity: number,
-    private readonly refillPerSec: number,
-  ) {
-    this.tokens = capacity;
-    this.last = Date.now();
-  }
-  take(): boolean {
-    const now = Date.now();
-    this.tokens = Math.min(
-      this.capacity,
-      this.tokens + ((now - this.last) / 1000) * this.refillPerSec,
-    );
-    this.last = now;
-    if (this.tokens < 1) return false;
-    this.tokens -= 1;
-    return true;
-  }
-}
-
-/** Per-IP join limiter (default 10 joins per minute; E2E raises it). */
-class IpLimiter {
-  limit: number;
-  private buckets = new Map<string, { count: number; resetAt: number }>();
-  constructor(limit = 10) {
-    this.limit = limit;
-  }
-  allow(ip: string, windowMs = 60_000): boolean {
-    const now = Date.now();
-    const entry = this.buckets.get(ip);
-    if (!entry || now > entry.resetAt) {
-      this.buckets.set(ip, { count: 1, resetAt: now + windowMs });
-      return true;
-    }
-    entry.count += 1;
-    return entry.count <= this.limit;
-  }
-}
 
 // ---------------------------------------------------------------------------
 // App
@@ -113,7 +68,10 @@ io.on('connection', (socket) => {
     const msg = parsed.message;
 
     if (msg.type === 'join' || msg.type === 'reconnect') {
-      const ip = socket.handshake.address;
+      const ip = clientIpFromRequest(
+        socket.handshake.address,
+        socket.handshake.headers['x-forwarded-for'],
+      );
       if (!ipLimiter.allow(ip)) {
         send({ type: 'error', message: 'too many join attempts' });
         return;

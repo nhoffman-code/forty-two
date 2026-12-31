@@ -5,10 +5,14 @@ nathanhoffman.fyi {
 	encode gzip
 
 	handle /socket.io/* {
-		reverse_proxy localhost:3001
+		reverse_proxy localhost:3001 {
+			header_up X-Forwarded-For {http.request.remote.host}
+		}
 	}
 
 	handle {
-		reverse_proxy localhost:3001
+		reverse_proxy localhost:3001 {
+			header_up X-Forwarded-For {http.request.remote.host}
+		}
 	}
 }
