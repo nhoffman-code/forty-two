@@ -16,7 +16,7 @@ export function MarkTally({ marks, className }: { marks: number; className?: str
 
   return (
     <svg
-      className={className}
+      className={['mark-tally', className].filter(Boolean).join(' ')}
       viewBox={`0 0 ${width} 18`}
       width={width}
       height="18"

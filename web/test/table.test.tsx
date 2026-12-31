@@ -90,7 +90,13 @@ describe('MarkTally', () => {
   it('reveals only the first stroke of A for one mark', () => {
     const html = renderToStaticMarkup(<MarkTally marks={1} />);
     expect(html).toContain('aria-label="1 mark"');
+    expect(html).toContain('class="mark-tally"');
     expect([...html.matchAll(/<line\b/g)]).toHaveLength(1);
+  });
+
+  it('keeps the base styling class when a caller adds a custom class', () => {
+    const html = renderToStaticMarkup(<MarkTally marks={1} className="match-mark-tally" />);
+    expect(html).toContain('class="mark-tally match-mark-tally"');
   });
 
   it('spells ALL with seven tally strokes at seven marks', () => {
@@ -110,6 +116,7 @@ describe('ScoreBoard', () => {
   it('shows marks tallied to spell ALL and the current contract', () => {
     const html = renderToStaticMarkup(<ScoreBoard view={mockView()} />);
     expect(html).toContain('aria-label="3 marks"'); // us has 3 marks
+    expect(html).toContain('class="mark-tally"'); // scoreboard SVGs need visible strokes
     expect(html).toContain('Bid 35');
     expect(html).toContain('Ann &amp; Cid'); // us partnership
     expect(html).toContain('Bob &amp; Dee'); // them partnership
